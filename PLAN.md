@@ -1,6 +1,6 @@
 # App del ministerio — Plan de trabajo
 
-**Arrancó:** 2026-11-28 · **Estado:** diseño de la etapa 1 escrito en [docs/designs/organizacion-ministerio.md](docs/designs/organizacion-ministerio.md); revisión Goldfish cerrada el 2026-11-28 ([revision/](revision/README.md)); **etapa 1 (base de datos) construida el 2026-11-28**: `supabase/`, 23 pruebas pasando. **Etapa 2 (funciones del servidor) construida el 2026-11-28**: `link`, `link-lider` y `coordinadores`, 37 pruebas en total. Siguiente: etapa 3 (app Management). Pendiente del autor: P13 (Riders sin internet). Nombre de la app y de esta carpeta: provisionales.
+**Arrancó:** 2026-11-28 · **Estado:** diseño de la etapa 1 escrito en [docs/designs/organizacion-ministerio.md](docs/designs/organizacion-ministerio.md); revisión Goldfish cerrada el 2026-11-28 ([revision/](revision/README.md)); **etapa 1 (base de datos) construida el 2026-11-28**: `supabase/`, 23 pruebas pasando. **Etapa 2 (funciones del servidor) construida el 2026-11-28**: `link`, `link-lider` y `coordinadores`, 37 pruebas en total. **Etapa 3 (app Management) construida el 2026-11-28** en `app/`, con modo demo en el navegador (`npm run dev`, puerto 5179). Siguiente: etapa 4 (Riders con el servidor). Pendiente del autor: P13 (Riders sin internet). Nombre de la app y de esta carpeta: provisionales.
 
 App web **pública** para cualquier ministerio de música (decidir por lo general, no por las particularidades de un ministerio). Hermana de Riders: comparten la misma memoria.
 

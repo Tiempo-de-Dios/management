@@ -869,6 +869,14 @@ Se construye por etapas. Cada etapa termina con sus pruebas pasando y con Memo r
 
 ### Etapa 3 — La app Management (`app-ministerio/app/`)
 
+**Cómo quedó al construirse (2026-11-28):**
+- Las pantallas solo hablan con la interfaz `Api` (`src/api.ts`), que tiene dos formas:
+  - **`api-supabase.ts`:** el servidor real. Se usa si existen `VITE_SUPABASE_URL` y `VITE_SUPABASE_ANON_KEY`.
+  - **`api-demo.ts`:** modo demo. Corre en el navegador la misma base (PGlite) con las mismas migraciones, reglas por fila, funciones SQL y funciones del servidor (`_shared`), con los datos de `seed.sql`. Sirve para probar todo sin desplegar.
+- Se agregó `0005_correo_cuentas.sql` (el correo de cada cuenta, para mostrar quién es coordinador).
+- Un evento nuevo pide elegir su estado (tentativo o confirmado); no se supone.
+
+
 #### 15. `app-ministerio/app/package.json`, `vite.config.ts`, `tsconfig.json`, `index.html` y `.env.example` (Crear)
 *   **Puerto:** 5179 (Riders usa el 5178).
 *   **`.env.example`:** con las variables de la app, sin valores reales.

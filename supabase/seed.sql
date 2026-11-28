@@ -11,10 +11,10 @@ insert into ministerios (id, ref_riders, creado_por, nombre) values
   ('aaaaaaaa-0000-0000-0000-000000000000', 'min_a', '11111111-1111-1111-1111-111111111111', 'Ministerio A'),
   ('bbbbbbbb-0000-0000-0000-000000000000', 'min_b', '33333333-3333-3333-3333-333333333333', 'Ministerio B');
 
-insert into cuentas_ministerio (user_id, ministerio_id, rol) values
-  ('11111111-1111-1111-1111-111111111111', 'aaaaaaaa-0000-0000-0000-000000000000', 'lider'),
-  ('22222222-2222-2222-2222-222222222222', 'aaaaaaaa-0000-0000-0000-000000000000', 'coordinador'),
-  ('33333333-3333-3333-3333-333333333333', 'bbbbbbbb-0000-0000-0000-000000000000', 'lider');
+insert into cuentas_ministerio (user_id, ministerio_id, rol, correo) values
+  ('11111111-1111-1111-1111-111111111111', 'aaaaaaaa-0000-0000-0000-000000000000', 'lider', 'lider-a@prueba.test'),
+  ('22222222-2222-2222-2222-222222222222', 'aaaaaaaa-0000-0000-0000-000000000000', 'coordinador', 'coord-a@prueba.test'),
+  ('33333333-3333-3333-3333-333333333333', 'bbbbbbbb-0000-0000-0000-000000000000', 'lider', 'lider-b@prueba.test');
 
 -- La persona …0001 toca en A y en B (en la v1 nadie las junta; el modelo lo permite).
 insert into personas (id) values

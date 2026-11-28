@@ -1,0 +1,95 @@
+// Cálculos puros de Management (sin servidor ni pantalla). Una regla, un lugar: las pantallas los usan de aquí.
+import type { Abierto, CambioAnterior, EstadoInv, EventoFila, Invitacion, Membresia, Puesto } from './api';
+import type { Lang } from './i18n';
+
+/** "Va" para el conteo: confirmó, o confirmó y se le pidió reconfirmar. */
+export const cuentaComoVa = (e: EstadoInv) => e === 'confirmo' || e === 'por_reconfirmar';
+
+const norm = (s: string) =>
+  s
+    .normalize('NFD')
+    .replace(/\p{Diacritic}/gu, '')
+    .trim()
+    .toLowerCase();
+
+/** Lo que falta según los puestos: por cada puesto, cuántos de los que van tienen ese instrumento o función. */
+export function faltan(puestos: Puesto[], invitaciones: Invitacion[], membresias: Membresia[]): { instrumento: string; faltan: number }[] {
+  const porId = new Map(membresias.map((m) => [m.id, m]));
+  const van = invitaciones.filter((i) => cuentaComoVa(i.estado)).map((i) => porId.get(i.membresia_id));
+  return puestos
+    .map((p) => {
+      const n = van.filter((m) => m && norm(m.instrumento_funcion) === norm(p.instrumento_funcion)).length;
+      return { instrumento: p.instrumento_funcion, faltan: Math.max(0, p.cantidad - n) };
+    })
+    .filter((f) => f.faltan > 0);
+}
+
+/** El idioma de la página del músico: inglés si el teléfono está en inglés; español en cualquier otro caso. */
+export const idiomaDelTelefono = (lenguaje: string | undefined): Lang => (lenguaje?.toLowerCase().startsWith('en') ? 'en' : 'es');
+
+const MESES: Record<Lang, string[]> = {
+  es: ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'],
+  en: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
+};
+const DIAS: Record<Lang, string[]> = {
+  es: ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'],
+  en: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'],
+};
+
+/** "sáb 13 feb 2027" (o "sáb 13 – dom 14 feb 2027"). Sin fecha: "". */
+export function fechaCorta(fecha: string | null, fin: string | null, lang: Lang): string {
+  if (!fecha) return '';
+  const f = (s: string) => {
+    const [a, m, d] = s.split('-').map(Number);
+    const dt = new Date(Date.UTC(a, m - 1, d));
+    return { dia: DIAS[lang][dt.getUTCDay()], d, mes: MESES[lang][m - 1], a };
+  };
+  const x = f(fecha);
+  if (!fin || fin === fecha) return `${x.dia} ${x.d} ${x.mes} ${x.a}`;
+  const y = f(fin);
+  return x.mes === y.mes && x.a === y.a ? `${x.dia} ${x.d} – ${y.dia} ${y.d} ${y.mes} ${y.a}` : `${x.dia} ${x.d} ${x.mes} – ${y.dia} ${y.d} ${y.mes} ${y.a}`;
+}
+
+/** El mensaje que se arma para WhatsApp. */
+export function mensajeWhatsApp(ev: Pick<EventoFila, 'nombre' | 'fecha' | 'fecha_fin' | 'lugar' | 'hora_llegada'>, url: string, lang: Lang): string {
+  const cuando = [fechaCorta(ev.fecha, ev.fecha_fin, lang), ev.lugar].filter(Boolean).join(' · ');
+  return lang === 'en'
+    ? `${ev.nombre || 'Event'}${cuando ? ` — ${cuando}` : ''}\nTap your name and tell us if you can come:\n${url}`
+    : `${ev.nombre || 'Evento'}${cuando ? ` — ${cuando}` : ''}\nToca tu nombre y dinos si puedes ir:\n${url}`;
+}
+
+/** "Qué cambió" desde que la gente confirmó: lo arma la página con `cambio_anterior` (el servidor no redacta textos). */
+export function textoCambio(
+  antes: CambioAnterior | null,
+  ahora: { fecha: string | null; fechaFin: string | null; lugar: string; horaLlegada: string | null },
+  lang: Lang,
+): string[] {
+  if (!antes) return [];
+  const out: string[] = [];
+  const t = lang === 'en' ? { f: 'Date', l: 'Place', h: 'Arrival time', a: 'before', b: 'now' } : { f: 'La fecha', l: 'El lugar', h: 'La hora de llegada', a: 'antes', b: 'ahora' };
+  const cambio = (titulo: string, a: string, b: string) => out.push(lang === 'en' ? `${titulo} changed: ${t.a} ${a || '—'}, ${t.b} ${b || '—'}` : `${titulo} cambió: ${t.a} ${a || '—'}, ${t.b} ${b || '—'}`);
+  if ('fecha' in antes || 'fecha_fin' in antes) {
+    const a = fechaCorta(antes.fecha ?? null, antes.fecha_fin ?? null, lang);
+    const b = fechaCorta(ahora.fecha, ahora.fechaFin, lang);
+    if (a !== b) cambio(t.f, a, b);
+  }
+  if ((antes.lugar ?? '') !== ahora.lugar) cambio(t.l, antes.lugar ?? '', ahora.lugar);
+  if ((antes.hora_llegada ?? null) !== ahora.horaLlegada) cambio(t.h, antes.hora_llegada ?? '', ahora.horaLlegada ?? '');
+  return out;
+}
+
+/** Conteos de un evento para el tablero. */
+export function resumen(invs: Invitacion[]) {
+  const vivas = invs.filter((i) => i.estado !== 'retirada');
+  return {
+    propuestos: vivas.length,
+    van: vivas.filter((i) => cuentaComoVa(i.estado)).length,
+    sinContestar: vivas.filter((i) => i.estado === 'sin_contestar').length,
+    porReconfirmar: vivas.filter((i) => i.estado === 'por_reconfirmar').length,
+    declinaron: vivas.filter((i) => i.estado === 'declino').length,
+    contestoOtro: vivas.filter((i) => i.contesto_otro).length,
+  };
+}
+
+/** ¿El link es un error? */
+export const esError = (r: Abierto | { error: string }): r is { error: string } => 'error' in r;

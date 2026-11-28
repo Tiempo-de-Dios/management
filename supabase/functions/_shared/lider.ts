@@ -108,8 +108,8 @@ export async function manejarCoordinadores(req: Request, env: Entorno, auth: Aut
     const nuevo = await auth.buscarOInvitar(correo);
     // Si ya era líder o coordinador de este ministerio, no se toca su rol.
     await env.db.query(
-      `insert into cuentas_ministerio (user_id, ministerio_id, rol) values ($1, $2, 'coordinador') on conflict do nothing`,
-      [nuevo, ministerioId],
+      `insert into cuentas_ministerio (user_id, ministerio_id, rol, correo) values ($1, $2, 'coordinador', $3) on conflict do nothing`,
+      [nuevo, ministerioId, correo],
     );
     return json({ ok: true, userId: nuevo }, u);
   }

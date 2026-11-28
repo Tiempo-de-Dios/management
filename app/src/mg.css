@@ -1,0 +1,59 @@
+/* Estilos propios de Management. Los base (manual TdD) vienen de styles.css, copiado de Riders. */
+.area-lav { --area: var(--lav); --area-ink: var(--lav-ink); --area-soft: var(--lav-soft); }
+
+.estado-chip { display: inline-flex; align-items: center; height: 24px; padding: 0 10px; border-radius: 99px; font: 600 12px var(--body); border: 1px solid var(--line); background: var(--bg); color: var(--muted); white-space: nowrap; }
+.estado-chip.confirmo { background: var(--sea); border-color: var(--sea); color: #FFFFFF; }
+.estado-chip.por_reconfirmar { background: var(--sol-soft); border-color: var(--sol); color: var(--sol-ink); }
+.estado-chip.declino { background: var(--flame-soft); border-color: var(--flame); color: var(--flame); }
+.estado-chip.retirada { border-style: dashed; }
+.estado-chip.tentativo { border-color: var(--sol); color: var(--sol-ink); }
+.estado-chip.cancelado { text-decoration: line-through; }
+
+.lista-eventos { display: flex; flex-direction: column; gap: 12px; }
+.ev-card { display: flex; flex-direction: column; gap: 8px; text-align: left; width: 100%; border: 1px solid var(--line); border-radius: 16px; padding: 16px 20px; background: var(--surface); color: inherit; }
+.ev-card:hover { border-color: var(--area-ink); }
+.ev-card .ev-fecha { font: 500 12px var(--mono); color: var(--muted); }
+.ev-card .ev-nombre { font: 900 20px var(--display); font-stretch: 108%; }
+.ev-card.cancelado { opacity: 0.6; }
+.ev-datos { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 13px; color: var(--muted); }
+.ev-datos .falta { color: var(--flame); font-weight: 600; }
+.ev-datos .alerta { color: var(--sol-ink); font-weight: 600; }
+
+.persona { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+.persona:last-child { border-bottom: 0; }
+.persona .quien { flex: 1 1 180px; min-width: 0; display: flex; flex-direction: column; }
+.persona .quien b { font-weight: 700; }
+.persona .quien span { font-size: 13px; color: var(--muted); }
+.persona .nota-musico { flex-basis: 100%; font-size: 13px; background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; }
+.persona .acciones { display: flex; gap: 6px; flex-wrap: wrap; }
+.historial { font: 400 12px var(--mono); color: var(--muted); flex-basis: 100%; display: flex; flex-direction: column; gap: 2px; }
+
+.link-caja { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.link-caja code { font: 500 12px var(--mono); background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; overflow-wrap: anywhere; flex: 1 1 240px; }
+
+.dos-col { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 24px; align-items: start; }
+@media (max-width: 900px) { .dos-col { grid-template-columns: 1fr; } .maincol { padding-bottom: 80px; } }
+
+/* Página del músico: una columna, botones grandes. */
+.musico { max-width: 520px; margin: 0 auto; padding: 24px 16px 48px; display: flex; flex-direction: column; gap: 20px; }
+.musico .cab { background: var(--band); color: #FFFFFF; border-radius: 16px; padding: 20px; border-bottom: 3px solid var(--flame); display: flex; flex-direction: column; gap: 8px; }
+.musico .cab h1 { color: #FFFFFF; font-size: clamp(26px, 7vw, 36px); }
+.musico .cab .datos { font: 500 13px var(--mono); color: #C9D2D1; display: flex; flex-direction: column; gap: 2px; }
+.nombres { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; }
+.nombres button { min-height: 56px; border: 1.5px solid var(--line); border-radius: 12px; background: var(--surface); text-align: left; padding: 8px 12px; display: flex; flex-direction: column; justify-content: center; }
+.nombres button b { font-weight: 700; }
+.nombres button span { font-size: 12px; color: var(--muted); }
+.nombres button:hover { border-color: var(--flame); }
+.respuestas { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.respuestas .btn { height: 64px; font-size: 18px; }
+.respuestas .btn.no { background: transparent; color: var(--fg); border: 1.5px solid var(--line); }
+.respuestas .btn.elegida { outline: 3px solid var(--baby); outline-offset: 2px; }
+
+.ico { display: inline-block; vertical-align: -3px; flex: none; }
+.areanav .ic .ico, .barramovil .ic .ico, .eic .ico { display: block; }
+.band-volver { display: inline-flex; align-items: center; gap: 6px; }
+/* Con la barra lateral (264px), dos columnas solo cuando caben. */
+@media (max-width: 1180px) { .dos-col { grid-template-columns: 1fr; } }
+
+.solo-movil { display: none; }
+@media (max-width: 900px) { .solo-movil { display: block; padding-top: 8px; padding-bottom: 24px; border-top: 1px solid var(--line); } }
