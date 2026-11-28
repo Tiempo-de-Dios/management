@@ -847,6 +847,7 @@ Se construye por etapas. Cada etapa termina con sus pruebas pasando y con Memo r
     *   `personal-nuevo`: aumenta `personal_generacion`.
 
 #### 13. `app-ministerio/supabase/functions/coordinadores/index.ts` (Crear)
+*   **Cómo quedó al construirse:** la lógica de `link-lider` y de `coordinadores` vive junta en `_shared/lider.ts`; la conexión real (driver `postgres`, Auth de Supabase y variables) vive en `_deno/entorno.ts`. Cada `index.ts` es una línea.
 *   **Qué es:** función solo para el líder (`es_lider`).
 *   **`POST { accion: 'invitar', ministerioId, correo }`:**
     *   busca la cuenta;
