@@ -1,0 +1,2921 @@
+{
+ "version": 1,
+ "ministerios": [
+  {
+   "id": "min_s6qdmd9zga",
+   "nombre": "Kayros (caso 1)",
+   "contacto": "",
+   "descripcion": "Ejemplo de prueba: banda completa con roster que rota.",
+   "alcance": "Este rider cubre lo que el ministerio necesita para su participación musical. No incluye el sonido de la palabra, el altar ni la iluminación del evento.",
+   "integrantes": [
+    {
+     "id": "int_8o6luyrzga",
+     "nombre": "Percusionista",
+     "partes": [
+      {
+       "id": "parte_9vaq9p6zga",
+       "tipo": "percusion",
+       "variantes": [
+        {
+         "id": "var_esh208tzga",
+         "nombre": "Shakers en estéreo",
+         "canales": [
+          {
+           "id": "ch_u6ktbkpzga",
+           "nombre": "Shakers",
+           "ancho": "estereo",
+           "conexion": "mic",
+           "familia": "percusion",
+           "generico": "mic_instrumento",
+           "preferido": "Shure SM81",
+           "alternativas": [
+            "AKG C451 B",
+            "Rode NT5"
+           ],
+           "phantom": true
+          }
+         ],
+         "necesidades": [
+          {
+           "tipo": "base_mic",
+           "cantidad": 2
+          }
+         ]
+        },
+        {
+         "id": "var_a8dcjaazga",
+         "nombre": "Shakers + pads en estéreo",
+         "canales": [
+          {
+           "id": "ch_jhrsoyxzga",
+           "nombre": "Shakers",
+           "ancho": "estereo",
+           "conexion": "mic",
+           "familia": "percusion",
+           "generico": "mic_instrumento",
+           "preferido": "Shure SM81",
+           "alternativas": [
+            "AKG C451 B",
+            "Rode NT5"
+           ],
+           "phantom": true
+          },
+          {
+           "id": "ch_r0qbyt7zga",
+           "nombre": "Pads",
+           "ancho": "estereo",
+           "conexion": "di",
+           "familia": "percusion",
+           "generico": "di",
+           "preferido": "Caja directa activa Radial J48",
+           "alternativas": [
+            "BSS AR-133",
+            "Klark Teknik DN100",
+            "Entrada de instrumento (Hi-Z) en consola"
+           ],
+           "phantom": false
+          }
+         ],
+         "necesidades": [
+          {
+           "tipo": "base_mic",
+           "cantidad": 2
+          },
+          {
+           "tipo": "contacto",
+           "cantidad": 1
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "int_olty5ctzga",
+     "nombre": "Baterista",
+     "partes": [
+      {
+       "id": "parte_xqdtwz2zga",
+       "tipo": "bateria",
+       "variantes": [
+        {
+         "id": "var_3ltzyjtzga",
+         "nombre": "Acústica",
+         "canales": [
+          {
+           "id": "ch_2h09zhlzga",
+           "nombre": "Bombo dentro",
+           "ancho": "mono",
+           "conexion": "mic",
+           "familia": "bateria",
+           "generico": "mic_bombo_in",
+           "preferido": "Shure Beta 91A",
+           "alternativas": [
+            "Sennheiser e 901"
+           ],
+           "phantom": true
+          },
+          {
+           "id": "ch_y3cxh29zga",
+           "nombre": "Bombo fuera",
+           "ancho": "mono",
+           "conexion": "mic",
+           "familia": "bateria",
+           "generico": "mic_bombo_out",
+           "preferido": "Shure Beta 52A",
+           "alternativas": [
+            "AKG D112",
+            "Audix D6"
+           ],
+           "phantom": false
+          },
+          {
+           "id": "ch_8qpn5kxzga",
+           "nombre": "Tarola arriba",
+           "ancho": "mono",
+           "conexion": "mic",
+           "familia": "bateria",
+           "generico": "mic_tarola",
+           "preferido": "Shure SM57",
+           "alternativas": [
+            "Shure Beta 57A",
+            "Sennheiser e 905"
+           ],
+           "phantom": false
+          },
+          {
+           "id": "ch_1dc92zvzga",
+           "nombre": "Tarola abajo",
+           "ancho": "mono",
+           "conexion": "mic",
+           "familia": "bateria",
+           "generico": "mic_tarola",
+           "preferido": "Shure SM57",
+           "alternativas": [
+            "Shure Beta 57A",
+            "Sennheiser e 905"
+           ],
+           "phantom": false
+          },
+          {
+           "id": "ch_qpbum6bzga",
+           "nombre": "Tom 1",
+           "ancho": "mono",
+           "conexion": "mic",
+           "familia": "bateria",
+           "generico": "mic_tom",
+           "preferido": "Sennheiser e 604",
+           "alternativas": [
+            "Shure Beta 98AMP",
+            "Shure SM57"
+           ],
+           "phantom": false
+          },
+          {
+           "id": "ch_speirv3zga",
+           "nombre": "Tom 2",
+           "ancho": "mono",
+           "conexion": "mic",
+           "familia": "bateria",
+           "generico": "mic_tom",
+           "preferido": "Sennheiser e 604",
+           "alternativas": [
+            "Shure Beta 98AMP",
+            "Shure SM57"
+           ],
+           "phantom": false
+          },
+          {
+           "id": "ch_84rj0zfzga",
+           "nombre": "Aéreos (OH)",
+           "ancho": "estereo",
+           "conexion": "mic",
+           "familia": "bateria",
+           "generico": "mic_overhead",
+           "preferido": "Shure SM81",
+           "alternativas": [
+            "AKG C451 B",
+            "Neumann KM 184"
+           ],
+           "phantom": true
+          }
+         ],
+         "necesidades": [
+          {
+           "tipo": "base_mic_corta",
+           "cantidad": 4
+          },
+          {
+           "tipo": "base_mic",
+           "cantidad": 2
+          },
+          {
+           "tipo": "banco_bateria",
+           "cantidad": 1
+          },
+          {
+           "tipo": "alfombra",
+           "cantidad": 1
+          }
+         ]
+        },
+        {
+         "id": "var_f915j91zga",
+         "nombre": "Octapad / batería electrónica",
+         "canales": [
+          {
+           "id": "ch_mfcr7t7zga",
+           "nombre": "Bombo",
+           "ancho": "mono",
+           "conexion": "di",
+           "familia": "bateria",
+           "generico": "di",
+           "preferido": "Caja directa activa Radial J48",
+           "alternativas": [
+            "BSS AR-133",
+            "Klark Teknik DN100",
+            "Entrada de instrumento (Hi-Z) en consola"
+           ],
+           "phantom": false
+          },
+          {
+           "id": "ch_0co8acjzga",
+           "nombre": "Tarola",
+           "ancho": "mono",
+           "conexion": "di",
+           "familia": "bateria",
+           "generico": "di",
+           "preferido": "Caja directa activa Radial J48",
+           "alternativas": [
+            "BSS AR-133",
+            "Klark Teknik DN100",
+            "Entrada de instrumento (Hi-Z) en consola"
+           ],
+           "phantom": false
+          },
+          {
+           "id": "ch_yagnjbjzga",
+           "nombre": "Tom L",
+           "ancho": "mono",
+           "conexion": "di",
+           "familia": "bateria",
+           "generico": "di",
+           "preferido": "Caja directa activa Radial J48",
+           "alternativas": [
+            "BSS AR-133",
+            "Klark Teknik DN100",
+            "Entrada de instrumento (Hi-Z) en consola"
+           ],
+           "phantom": false
+          },
+          {
+           "id": "ch_7lscjzvzga",
+           "nombre": "Tom R",
+           "ancho": "mono",
+           "conexion": "di",
+           "familia": "bateria",
+           "generico": "di",
+           "preferido": "Caja directa activa Radial J48",
+           "alternativas": [
+            "BSS AR-133",
+            "Klark Teknik DN100",
+            "Entrada de instrumento (Hi-Z) en consola"
+           ],
+           "phantom": false
+          },
+          {
+           "id": "ch_sttwb3izga",
+           "nombre": "Aéreos (OH)",
+           "ancho": "estereo",
+           "conexion": "di",
+           "familia": "bateria",
+           "generico": "di",
+           "preferido": "Caja directa activa Radial J48",
+           "alternativas": [
+            "BSS AR-133",
+            "Klark Teknik DN100",
+            "Entrada de instrumento (Hi-Z) en consola"
+           ],
+           "phantom": false
+          }
+         ],
+         "necesidades": [
+          {
+           "tipo": "banco_bateria",
+           "cantidad": 1
+          },
+          {
+           "tipo": "contacto",
+           "cantidad": 1
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "int_daoi9oyzga",
+     "nombre": "Bajista",
+     "partes": [
+      {
+       "id": "parte_dhj9o4ozga",
+       "tipo": "bajo",
+       "variantes": [
+        {
+         "id": "var_i7849fbzga",
+         "nombre": "Directo",
+         "canales": [
+          {
+           "id": "ch_hi6i2z7zga",
+           "nombre": "Bajo",
+           "ancho": "mono",
+           "conexion": "di",
+           "familia": "bajo",
+           "generico": "di",
+           "preferido": "Caja directa activa Radial J48",
+           "alternativas": [
+            "BSS AR-133",
+            "Klark Teknik DN100",
+            "Entrada de instrumento (Hi-Z) en consola"
+           ],
+           "phantom": false
+          }
+         ],
+         "necesidades": []
+        },
+        {
+         "id": "var_yts2a5xzga",
+         "nombre": "Con bajo sintetizado",
+         "canales": [
+          {
+           "id": "ch_kc4pjbyzga",
+           "nombre": "Bajo",
+           "ancho": "mono",
+           "conexion": "di",
+           "familia": "bajo",
+           "generico": "di",
+           "preferido": "Caja directa activa Radial J48",
+           "alternativas": [
+            "BSS AR-133",
+            "Klark Teknik DN100",
+            "Entrada de instrumento (Hi-Z) en consola"
+           ],
+           "phantom": false
+          },
+          {
+           "id": "ch_6v1otmdzga",
+           "nombre": "Bajo sintetizado",
+           "ancho": "mono",
+           "conexion": "di",
+           "familia": "bajo",
+           "generico": "di",
+           "preferido": "Caja directa activa Radial J48",
+           "alternativas": [
+            "BSS AR-133",
+            "Klark Teknik DN100",
+            "Entrada de instrumento (Hi-Z) en consola"
+           ],
+           "phantom": false
+          }
+         ],
+         "necesidades": [
+          {
+           "tipo": "contacto",
+           "cantidad": 1
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "int_g3vctp8zga",
+     "nombre": "Acústica 1",
+     "partes": [
+      {
+       "id": "parte_lojqa43zga",
+       "tipo": "guitarra_acustica",
+       "variantes": [
+        {
+         "id": "var_kcnc0l2zga",
+         "nombre": "Se conecta con cable",
+         "canales": [
+          {
+           "id": "ch_kgtqityzga",
+           "nombre": "Guitarra acústica",
+           "ancho": "mono",
+           "conexion": "di",
+           "familia": "guitarras",
+           "generico": "di",
+           "preferido": "Caja directa activa Radial J48",
+           "alternativas": [
+            "BSS AR-133",
+            "Klark Teknik DN100",
+            "Entrada de instrumento (Hi-Z) en consola"
+           ],
+           "phantom": false
+          }
+         ],
+         "necesidades": [
+          {
+           "tipo": "base_guitarra",
+           "cantidad": 1
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "id": "parte_hxqoss3zga",
+       "tipo": "voz",
+       "variantes": [
+        {
+         "id": "var_bpdrgsqzga",
+         "nombre": "Inalámbrica",
+         "canales": [
+          {
+           "id": "ch_bwgcdrxzga",
+           "nombre": "Voz",
+           "ancho": "mono",
+           "conexion": "mic",
+           "familia": "voces",
+           "generico": "mic_voz_inalambrico",
+           "preferido": "Shure QLXD / ULXD con cápsula Beta 58A",
+           "alternativas": [
+            "Sennheiser EW-D con cápsula e 935",
+            "Shure SLXD con cápsula SM58"
+           ],
+           "phantom": false
+          }
+         ],
+         "necesidades": [
+          {
+           "tipo": "base_mic",
+           "cantidad": 1
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "int_wn9l35uzga",
+     "nombre": "Acústica 2",
+     "partes": [
+      {
+       "id": "parte_vsnx2auzga",
+       "tipo": "guitarra_acustica",
+       "variantes": [
+        {
+         "id": "var_5zsfhjnzga",
+         "nombre": "Se conecta con cable",
+         "canales": [
+          {
+           "id": "ch_bwdwed8zga",
+           "nombre": "Guitarra acústica",
+           "ancho": "mono",
+           "conexion": "di",
+           "familia": "guitarras",
+           "generico": "di",
+           "preferido": "Caja directa activa Radial J48",
+           "alternativas": [
+            "BSS AR-133",
+            "Klark Teknik DN100",
+            "Entrada de instrumento (Hi-Z) en consola"
+           ],
+           "phantom": false
+          }
+         ],
+         "necesidades": [
+          {
+           "tipo": "base_guitarra",
+           "cantidad": 1
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "id": "parte_sbkwvcrzga",
+       "tipo": "voz",
+       "variantes": [
+        {
+         "id": "var_8lcds77zga",
+         "nombre": "Inalámbrica",
+         "canales": [
+          {
+           "id": "ch_fvd5s0izga",
+           "nombre": "Voz",
+           "ancho": "mono",
+           "conexion": "mic",
+           "familia": "voces",
+           "generico": "mic_voz_inalambrico",
+           "preferido": "Shure QLXD / ULXD con cápsula Beta 58A",
+           "alternativas": [
+            "Sennheiser EW-D con cápsula e 935",
+            "Shure SLXD con cápsula SM58"
+           ],
+           "phantom": false
+          }
+         ],
+         "necesidades": [
+          {
+           "tipo": "base_mic",
+           "cantidad": 1
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "int_yxgppttzga",
+     "nombre": "Eléctrico A",
+     "partes": [
+      {
+       "id": "parte_o7pfd9hzga",
+       "tipo": "guitarra_electrica",
+       "variantes": [
+        {
+         "id": "var_gvkoglxzga",
+         "nombre": "Directo en estéreo",
+         "canales": [
+          {
+           "id": "ch_y8doc3hzga",
+           "nombre": "Guitarra eléctrica",
+           "ancho": "estereo",
+           "conexion": "linea",
+           "familia": "guitarras",
+           "generico": "linea",
+           "preferido": "Línea balanceada desde procesador",
+           "alternativas": [
+            "Caja directa"
+           ],
+           "phantom": false
+          }
+         ],
+         "necesidades": [
+          {
+           "tipo": "contacto",
+           "cantidad": 1
+          }
+         ]
+        },
+        {
+         "id": "var_jw2ppv9zga",
+         "nombre": "Directo en mono",
+         "canales": [
+          {
+           "id": "ch_m8zft9izga",
+           "nombre": "Guitarra eléctrica",
+           "ancho": "mono",
+           "conexion": "linea",
+           "familia": "guitarras",
+           "generico": "linea",
+           "preferido": "Línea balanceada desde procesador",
+           "alternativas": [
+            "Caja directa"
+           ],
+           "phantom": false
+          }
+         ],
+         "necesidades": [
+          {
+           "tipo": "contacto",
+           "cantidad": 1
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "id": "parte_20q4az8zga",
+       "tipo": "voz",
+       "variantes": [
+        {
+         "id": "var_pafpkrazga",
+         "nombre": "Alámbrica",
+         "canales": [
+          {
+           "id": "ch_wsxbn92zga",
+           "nombre": "Voz",
+           "ancho": "mono",
+           "conexion": "mic",
+           "familia": "voces",
+           "generico": "mic_voz",
+           "preferido": "Shure Beta 58A",
+           "alternativas": [
+            "Shure SM58",
+            "Sennheiser e 935"
+           ],
+           "phantom": false
+          }
+         ],
+         "necesidades": [
+          {
+           "tipo": "base_mic",
+           "cantidad": 1
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "int_79rmfizzga",
+     "nombre": "Eléctrico B",
+     "partes": [
+      {
+       "id": "parte_0x4rxctzga",
+       "tipo": "guitarra_electrica",
+       "variantes": [
+        {
+         "id": "var_v7qq316zga",
+         "nombre": "Directo en estéreo",
+         "canales": [
+          {
+           "id": "ch_9dpsps6zga",
+           "nombre": "Guitarra eléctrica",
+           "ancho": "estereo",
+           "conexion": "linea",
+           "familia": "guitarras",
+           "generico": "linea",
+           "preferido": "Línea balanceada desde procesador",
+           "alternativas": [
+            "Caja directa"
+           ],
+           "phantom": false
+          }
+         ],
+         "necesidades": [
+          {
+           "tipo": "contacto",
+           "cantidad": 1
+          }
+         ]
+        },
+        {
+         "id": "var_a0l1sikzga",
+         "nombre": "Directo en mono",
+         "canales": [
+          {
+           "id": "ch_wjki1ehzga",
+           "nombre": "Guitarra eléctrica",
+           "ancho": "mono",
+           "conexion": "linea",
+           "familia": "guitarras",
+           "generico": "linea",
+           "preferido": "Línea balanceada desde procesador",
+           "alternativas": [
+            "Caja directa"
+           ],
+           "phantom": false
+          }
+         ],
+         "necesidades": [
+          {
+           "tipo": "contacto",
+           "cantidad": 1
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "int_1xidbh8zga",
+     "nombre": "Eléctrico C",
+     "partes": [
+      {
+       "id": "parte_jw9urkozga",
+       "tipo": "guitarra_electrica",
+       "variantes": [
+        {
+         "id": "var_2m6rs8qzga",
+         "nombre": "Directo en estéreo",
+         "canales": [
+          {
+           "id": "ch_hgss50xzga",
+           "nombre": "Guitarra eléctrica",
+           "ancho": "estereo",
+           "conexion": "linea",
+           "familia": "guitarras",
+           "generico": "linea",
+           "preferido": "Línea balanceada desde procesador",
+           "alternativas": [
+            "Caja directa"
+           ],
+           "phantom": false
+          }
+         ],
+         "necesidades": [
+          {
+           "tipo": "contacto",
+           "cantidad": 1
+          }
+         ]
+        },
+        {
+         "id": "var_jy4lon9zga",
+         "nombre": "Directo en mono",
+         "canales": [
+          {
+           "id": "ch_swsneogzga",
+           "nombre": "Guitarra eléctrica",
+           "ancho": "mono",
+           "conexion": "linea",
+           "familia": "guitarras",
+           "generico": "linea",
+           "preferido": "Línea balanceada desde procesador",
+           "alternativas": [
+            "Caja directa"
+           ],
+           "phantom": false
+          }
+         ],
+         "necesidades": [
+          {
+           "tipo": "contacto",
+           "cantidad": 1
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "int_occkpzuzga",
+     "nombre": "Tecladista",
+     "partes": [
+      {
+       "id": "parte_nlhnvrazga",
+       "tipo": "teclado",
+       "variantes": [
+        {
+         "id": "var_wiohle0zga",
+         "nombre": "Un teclado en estéreo",
+         "canales": [
+          {
+           "id": "ch_u13se1dzga",
+           "nombre": "Teclado",
+           "ancho": "estereo",
+           "conexion": "di",
+           "familia": "teclados",
+           "generico": "di",
+           "preferido": "Caja directa activa Radial J48",
+           "alternativas": [
+            "BSS AR-133",
+            "Klark Teknik DN100",
+            "Entrada de instrumento (Hi-Z) en consola"
+           ],
+           "phantom": false
+          }
+         ],
+         "necesidades": [
+          {
+           "tipo": "base_teclado",
+           "cantidad": 1
+          },
+          {
+           "tipo": "contacto",
+           "cantidad": 1
+          }
+         ]
+        },
+        {
+         "id": "var_c1lgccpzga",
+         "nombre": "Dos teclados en estéreo",
+         "nota": "Base doble para teclado.",
+         "canales": [
+          {
+           "id": "ch_z6ycuprzga",
+           "nombre": "Teclado",
+           "ancho": "estereo",
+           "conexion": "di",
+           "familia": "teclados",
+           "generico": "di",
+           "preferido": "Caja directa activa Radial J48",
+           "alternativas": [
+            "BSS AR-133",
+            "Klark Teknik DN100",
+            "Entrada de instrumento (Hi-Z) en consola"
+           ],
+           "phantom": false
+          },
+          {
+           "id": "ch_hgvdvsgzga",
+           "nombre": "Synth",
+           "ancho": "estereo",
+           "conexion": "di",
+           "familia": "teclados",
+           "generico": "di",
+           "preferido": "Caja directa activa Radial J48",
+           "alternativas": [
+            "BSS AR-133",
+            "Klark Teknik DN100",
+            "Entrada de instrumento (Hi-Z) en consola"
+           ],
+           "phantom": false
+          }
+         ],
+         "necesidades": [
+          {
+           "tipo": "base_teclado",
+           "cantidad": 1
+          },
+          {
+           "tipo": "contacto",
+           "cantidad": 1
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "int_3fnb0o4zga",
+     "nombre": "Voz 1",
+     "partes": [
+      {
+       "id": "parte_i6oo6sgzga",
+       "tipo": "voz",
+       "variantes": [
+        {
+         "id": "var_wjlp9k7zga",
+         "nombre": "Inalámbrica",
+         "canales": [
+          {
+           "id": "ch_qhknduvzga",
+           "nombre": "Voz",
+           "ancho": "mono",
+           "conexion": "mic",
+           "familia": "voces",
+           "generico": "mic_voz_inalambrico",
+           "preferido": "Shure QLXD / ULXD con cápsula Beta 58A",
+           "alternativas": [
+            "Sennheiser EW-D con cápsula e 935",
+            "Shure SLXD con cápsula SM58"
+           ],
+           "phantom": false
+          }
+         ],
+         "necesidades": [
+          {
+           "tipo": "base_mic",
+           "cantidad": 1
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "int_2r85ahczga",
+     "nombre": "Voz 2",
+     "partes": [
+      {
+       "id": "parte_h3upseyzga",
+       "tipo": "voz",
+       "variantes": [
+        {
+         "id": "var_ybki6euzga",
+         "nombre": "Inalámbrica",
+         "canales": [
+          {
+           "id": "ch_9yraycazga",
+           "nombre": "Voz",
+           "ancho": "mono",
+           "conexion": "mic",
+           "familia": "voces",
+           "generico": "mic_voz_inalambrico",
+           "preferido": "Shure QLXD / ULXD con cápsula Beta 58A",
+           "alternativas": [
+            "Sennheiser EW-D con cápsula e 935",
+            "Shure SLXD con cápsula SM58"
+           ],
+           "phantom": false
+          }
+         ],
+         "necesidades": [
+          {
+           "tipo": "base_mic",
+           "cantidad": 1
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "eventos": [
+    {
+     "id": "ev_2okg3vvzga",
+     "nombre": "Evento 1 · Kayros lleva su equipo",
+     "fecha": "2027-02-13",
+     "lugar": "",
+     "aforo": "1,500 personas",
+     "tipo": "",
+     "contactoDia": "Contacto de producción · 33 0000 0000",
+     "modo": "pro",
+     "participaciones": [
+      {
+       "integranteId": "int_olty5ctzga",
+       "variantes": {
+        "parte_xqdtwz2zga": "var_f915j91zga"
+       },
+       "monitoreo": "inear_propio"
+      },
+      {
+       "integranteId": "int_8o6luyrzga",
+       "variantes": {
+        "parte_9vaq9p6zga": "var_a8dcjaazga"
+       },
+       "monitoreo": "inear_propio"
+      },
+      {
+       "integranteId": "int_daoi9oyzga",
+       "variantes": {
+        "parte_dhj9o4ozga": "var_i7849fbzga"
+       },
+       "monitoreo": "inear_propio"
+      },
+      {
+       "integranteId": "int_g3vctp8zga",
+       "variantes": {
+        "parte_lojqa43zga": "var_kcnc0l2zga",
+        "parte_hxqoss3zga": "var_bpdrgsqzga"
+       },
+       "monitoreo": "inear_propio"
+      },
+      {
+       "integranteId": "int_wn9l35uzga",
+       "variantes": {
+        "parte_vsnx2auzga": "var_5zsfhjnzga",
+        "parte_sbkwvcrzga": "var_8lcds77zga"
+       },
+       "monitoreo": "inear_propio"
+      },
+      {
+       "integranteId": "int_yxgppttzga",
+       "variantes": {
+        "parte_o7pfd9hzga": "var_gvkoglxzga",
+        "parte_20q4az8zga": "var_pafpkrazga"
+       },
+       "monitoreo": "inear_propio"
+      },
+      {
+       "integranteId": "int_79rmfizzga",
+       "variantes": {
+        "parte_0x4rxctzga": "var_v7qq316zga"
+       },
+       "monitoreo": "inear_propio"
+      },
+      {
+       "integranteId": "int_occkpzuzga",
+       "variantes": {
+        "parte_nlhnvrazga": "var_c1lgccpzga"
+       },
+       "monitoreo": "inear_propio"
+      },
+      {
+       "integranteId": "int_3fnb0o4zga",
+       "variantes": {
+        "parte_i6oo6sgzga": "var_wjlp9k7zga"
+       },
+       "monitoreo": "inear_propio"
+      },
+      {
+       "integranteId": "int_2r85ahczga",
+       "variantes": {
+        "parte_h3upseyzga": "var_ybki6euzga"
+       },
+       "monitoreo": "inear_propio"
+      }
+     ],
+     "monitoreoTodos": "inear_propio",
+     "quienPone": {
+      "pa": "lugar",
+      "consola": "ministerio",
+      "microfonos": "ministerio",
+      "cajas": "ministerio",
+      "backline": "ministerio"
+     },
+     "horarios": {
+      "llegada": "17:00",
+      "montaje": "",
+      "prueba": "",
+      "participacion": ""
+     },
+     "hospitalidad": "",
+     "notas": "",
+     "pro": {
+      "pa": "",
+      "consolaSeparadas": true,
+      "consolaUna": true,
+      "backline": ""
+     },
+     "plot": [],
+     "versiones": [
+      {
+       "numero": 1,
+       "fecha": "2027-01-10T12:00:00.000Z",
+       "idioma": "es",
+       "evento": {
+        "id": "ev_2okg3vvzga",
+        "nombre": "Evento 1 · Kayros lleva su equipo",
+        "fecha": "2027-02-13",
+        "lugar": "",
+        "aforo": "1,500 personas",
+        "tipo": "",
+        "contactoDia": "Contacto de producción · 33 0000 0000",
+        "modo": "pro",
+        "participaciones": [
+         {
+          "integranteId": "int_olty5ctzga",
+          "variantes": {
+           "parte_xqdtwz2zga": "var_f915j91zga"
+          },
+          "monitoreo": "inear_propio"
+         },
+         {
+          "integranteId": "int_8o6luyrzga",
+          "variantes": {
+           "parte_9vaq9p6zga": "var_a8dcjaazga"
+          },
+          "monitoreo": "inear_propio"
+         },
+         {
+          "integranteId": "int_daoi9oyzga",
+          "variantes": {
+           "parte_dhj9o4ozga": "var_i7849fbzga"
+          },
+          "monitoreo": "inear_propio"
+         },
+         {
+          "integranteId": "int_g3vctp8zga",
+          "variantes": {
+           "parte_lojqa43zga": "var_kcnc0l2zga",
+           "parte_hxqoss3zga": "var_bpdrgsqzga"
+          },
+          "monitoreo": "inear_propio"
+         },
+         {
+          "integranteId": "int_wn9l35uzga",
+          "variantes": {
+           "parte_vsnx2auzga": "var_5zsfhjnzga",
+           "parte_sbkwvcrzga": "var_8lcds77zga"
+          },
+          "monitoreo": "inear_propio"
+         },
+         {
+          "integranteId": "int_yxgppttzga",
+          "variantes": {
+           "parte_o7pfd9hzga": "var_gvkoglxzga",
+           "parte_20q4az8zga": "var_pafpkrazga"
+          },
+          "monitoreo": "inear_propio"
+         },
+         {
+          "integranteId": "int_79rmfizzga",
+          "variantes": {
+           "parte_0x4rxctzga": "var_v7qq316zga"
+          },
+          "monitoreo": "inear_propio"
+         },
+         {
+          "integranteId": "int_occkpzuzga",
+          "variantes": {
+           "parte_nlhnvrazga": "var_c1lgccpzga"
+          },
+          "monitoreo": "inear_propio"
+         },
+         {
+          "integranteId": "int_3fnb0o4zga",
+          "variantes": {
+           "parte_i6oo6sgzga": "var_wjlp9k7zga"
+          },
+          "monitoreo": "inear_propio"
+         },
+         {
+          "integranteId": "int_2r85ahczga",
+          "variantes": {
+           "parte_h3upseyzga": "var_ybki6euzga"
+          },
+          "monitoreo": "inear_propio"
+         }
+        ],
+        "monitoreoTodos": "inear_propio",
+        "quienPone": {
+         "pa": "lugar",
+         "consola": "ministerio",
+         "microfonos": "ministerio",
+         "cajas": "ministerio",
+         "backline": "ministerio"
+        },
+        "horarios": {
+         "llegada": "17:00",
+         "montaje": "",
+         "prueba": "",
+         "participacion": ""
+        },
+        "hospitalidad": "",
+        "notas": "",
+        "pro": {
+         "pa": "",
+         "consolaSeparadas": true,
+         "consolaUna": true,
+         "backline": ""
+        },
+        "plot": [],
+        "versiones": [],
+        "fin": "2027-02-14",
+        "logistica": {
+         "equipo": [
+          "eq_foh"
+         ]
+        }
+       },
+       "ministerio": {
+        "nombre": "Kayros (caso 1)",
+        "contacto": "",
+        "descripcion": "Ejemplo de prueba: banda completa con roster que rota.",
+        "alcance": "Este rider cubre lo que el ministerio necesita para su participación musical. No incluye el sonido de la palabra, el altar ni la iluminación del evento.",
+        "integrantes": [
+         {
+          "id": "int_8o6luyrzga",
+          "nombre": "Percusionista",
+          "partes": [
+           {
+            "id": "parte_9vaq9p6zga",
+            "tipo": "percusion",
+            "variantes": [
+             {
+              "id": "var_esh208tzga",
+              "nombre": "Shakers en estéreo",
+              "canales": [
+               {
+                "id": "ch_u6ktbkpzga",
+                "nombre": "Shakers",
+                "ancho": "estereo",
+                "conexion": "mic",
+                "familia": "percusion",
+                "generico": "mic_instrumento",
+                "preferido": "Shure SM81",
+                "alternativas": [
+                 "AKG C451 B",
+                 "Rode NT5"
+                ],
+                "phantom": true
+               }
+              ],
+              "necesidades": [
+               {
+                "tipo": "base_mic",
+                "cantidad": 2
+               }
+              ]
+             },
+             {
+              "id": "var_a8dcjaazga",
+              "nombre": "Shakers + pads en estéreo",
+              "canales": [
+               {
+                "id": "ch_jhrsoyxzga",
+                "nombre": "Shakers",
+                "ancho": "estereo",
+                "conexion": "mic",
+                "familia": "percusion",
+                "generico": "mic_instrumento",
+                "preferido": "Shure SM81",
+                "alternativas": [
+                 "AKG C451 B",
+                 "Rode NT5"
+                ],
+                "phantom": true
+               },
+               {
+                "id": "ch_r0qbyt7zga",
+                "nombre": "Pads",
+                "ancho": "estereo",
+                "conexion": "di",
+                "familia": "percusion",
+                "generico": "di",
+                "preferido": "Caja directa activa Radial J48",
+                "alternativas": [
+                 "BSS AR-133",
+                 "Klark Teknik DN100",
+                 "Entrada de instrumento (Hi-Z) en consola"
+                ],
+                "phantom": false
+               }
+              ],
+              "necesidades": [
+               {
+                "tipo": "base_mic",
+                "cantidad": 2
+               },
+               {
+                "tipo": "contacto",
+                "cantidad": 1
+               }
+              ]
+             }
+            ]
+           }
+          ]
+         },
+         {
+          "id": "int_olty5ctzga",
+          "nombre": "Baterista",
+          "partes": [
+           {
+            "id": "parte_xqdtwz2zga",
+            "tipo": "bateria",
+            "variantes": [
+             {
+              "id": "var_3ltzyjtzga",
+              "nombre": "Acústica",
+              "canales": [
+               {
+                "id": "ch_2h09zhlzga",
+                "nombre": "Bombo dentro",
+                "ancho": "mono",
+                "conexion": "mic",
+                "familia": "bateria",
+                "generico": "mic_bombo_in",
+                "preferido": "Shure Beta 91A",
+                "alternativas": [
+                 "Sennheiser e 901"
+                ],
+                "phantom": true
+               },
+               {
+                "id": "ch_y3cxh29zga",
+                "nombre": "Bombo fuera",
+                "ancho": "mono",
+                "conexion": "mic",
+                "familia": "bateria",
+                "generico": "mic_bombo_out",
+                "preferido": "Shure Beta 52A",
+                "alternativas": [
+                 "AKG D112",
+                 "Audix D6"
+                ],
+                "phantom": false
+               },
+               {
+                "id": "ch_8qpn5kxzga",
+                "nombre": "Tarola arriba",
+                "ancho": "mono",
+                "conexion": "mic",
+                "familia": "bateria",
+                "generico": "mic_tarola",
+                "preferido": "Shure SM57",
+                "alternativas": [
+                 "Shure Beta 57A",
+                 "Sennheiser e 905"
+                ],
+                "phantom": false
+               },
+               {
+                "id": "ch_1dc92zvzga",
+                "nombre": "Tarola abajo",
+                "ancho": "mono",
+                "conexion": "mic",
+                "familia": "bateria",
+                "generico": "mic_tarola",
+                "preferido": "Shure SM57",
+                "alternativas": [
+                 "Shure Beta 57A",
+                 "Sennheiser e 905"
+                ],
+                "phantom": false
+               },
+               {
+                "id": "ch_qpbum6bzga",
+                "nombre": "Tom 1",
+                "ancho": "mono",
+                "conexion": "mic",
+                "familia": "bateria",
+                "generico": "mic_tom",
+                "preferido": "Sennheiser e 604",
+                "alternativas": [
+                 "Shure Beta 98AMP",
+                 "Shure SM57"
+                ],
+                "phantom": false
+               },
+               {
+                "id": "ch_speirv3zga",
+                "nombre": "Tom 2",
+                "ancho": "mono",
+                "conexion": "mic",
+                "familia": "bateria",
+                "generico": "mic_tom",
+                "preferido": "Sennheiser e 604",
+                "alternativas": [
+                 "Shure Beta 98AMP",
+                 "Shure SM57"
+                ],
+                "phantom": false
+               },
+               {
+                "id": "ch_84rj0zfzga",
+                "nombre": "Aéreos (OH)",
+                "ancho": "estereo",
+                "conexion": "mic",
+                "familia": "bateria",
+                "generico": "mic_overhead",
+                "preferido": "Shure SM81",
+                "alternativas": [
+                 "AKG C451 B",
+                 "Neumann KM 184"
+                ],
+                "phantom": true
+               }
+              ],
+              "necesidades": [
+               {
+                "tipo": "base_mic_corta",
+                "cantidad": 4
+               },
+               {
+                "tipo": "base_mic",
+                "cantidad": 2
+               },
+               {
+                "tipo": "banco_bateria",
+                "cantidad": 1
+               },
+               {
+                "tipo": "alfombra",
+                "cantidad": 1
+               }
+              ]
+             },
+             {
+              "id": "var_f915j91zga",
+              "nombre": "Octapad / batería electrónica",
+              "canales": [
+               {
+                "id": "ch_mfcr7t7zga",
+                "nombre": "Bombo",
+                "ancho": "mono",
+                "conexion": "di",
+                "familia": "bateria",
+                "generico": "di",
+                "preferido": "Caja directa activa Radial J48",
+                "alternativas": [
+                 "BSS AR-133",
+                 "Klark Teknik DN100",
+                 "Entrada de instrumento (Hi-Z) en consola"
+                ],
+                "phantom": false
+               },
+               {
+                "id": "ch_0co8acjzga",
+                "nombre": "Tarola",
+                "ancho": "mono",
+                "conexion": "di",
+                "familia": "bateria",
+                "generico": "di",
+                "preferido": "Caja directa activa Radial J48",
+                "alternativas": [
+                 "BSS AR-133",
+                 "Klark Teknik DN100",
+                 "Entrada de instrumento (Hi-Z) en consola"
+                ],
+                "phantom": false
+               },
+               {
+                "id": "ch_yagnjbjzga",
+                "nombre": "Tom L",
+                "ancho": "mono",
+                "conexion": "di",
+                "familia": "bateria",
+                "generico": "di",
+                "preferido": "Caja directa activa Radial J48",
+                "alternativas": [
+                 "BSS AR-133",
+                 "Klark Teknik DN100",
+                 "Entrada de instrumento (Hi-Z) en consola"
+                ],
+                "phantom": false
+               },
+               {
+                "id": "ch_7lscjzvzga",
+                "nombre": "Tom R",
+                "ancho": "mono",
+                "conexion": "di",
+                "familia": "bateria",
+                "generico": "di",
+                "preferido": "Caja directa activa Radial J48",
+                "alternativas": [
+                 "BSS AR-133",
+                 "Klark Teknik DN100",
+                 "Entrada de instrumento (Hi-Z) en consola"
+                ],
+                "phantom": false
+               },
+               {
+                "id": "ch_sttwb3izga",
+                "nombre": "Aéreos (OH)",
+                "ancho": "estereo",
+                "conexion": "di",
+                "familia": "bateria",
+                "generico": "di",
+                "preferido": "Caja directa activa Radial J48",
+                "alternativas": [
+                 "BSS AR-133",
+                 "Klark Teknik DN100",
+                 "Entrada de instrumento (Hi-Z) en consola"
+                ],
+                "phantom": false
+               }
+              ],
+              "necesidades": [
+               {
+                "tipo": "banco_bateria",
+                "cantidad": 1
+               },
+               {
+                "tipo": "contacto",
+                "cantidad": 1
+               }
+              ]
+             }
+            ]
+           }
+          ]
+         },
+         {
+          "id": "int_daoi9oyzga",
+          "nombre": "Bajista",
+          "partes": [
+           {
+            "id": "parte_dhj9o4ozga",
+            "tipo": "bajo",
+            "variantes": [
+             {
+              "id": "var_i7849fbzga",
+              "nombre": "Directo",
+              "canales": [
+               {
+                "id": "ch_hi6i2z7zga",
+                "nombre": "Bajo",
+                "ancho": "mono",
+                "conexion": "di",
+                "familia": "bajo",
+                "generico": "di",
+                "preferido": "Caja directa activa Radial J48",
+                "alternativas": [
+                 "BSS AR-133",
+                 "Klark Teknik DN100",
+                 "Entrada de instrumento (Hi-Z) en consola"
+                ],
+                "phantom": false
+               }
+              ],
+              "necesidades": []
+             },
+             {
+              "id": "var_yts2a5xzga",
+              "nombre": "Con bajo sintetizado",
+              "canales": [
+               {
+                "id": "ch_kc4pjbyzga",
+                "nombre": "Bajo",
+                "ancho": "mono",
+                "conexion": "di",
+                "familia": "bajo",
+                "generico": "di",
+                "preferido": "Caja directa activa Radial J48",
+                "alternativas": [
+                 "BSS AR-133",
+                 "Klark Teknik DN100",
+                 "Entrada de instrumento (Hi-Z) en consola"
+                ],
+                "phantom": false
+               },
+               {
+                "id": "ch_6v1otmdzga",
+                "nombre": "Bajo sintetizado",
+                "ancho": "mono",
+                "conexion": "di",
+                "familia": "bajo",
+                "generico": "di",
+                "preferido": "Caja directa activa Radial J48",
+                "alternativas": [
+                 "BSS AR-133",
+                 "Klark Teknik DN100",
+                 "Entrada de instrumento (Hi-Z) en consola"
+                ],
+                "phantom": false
+               }
+              ],
+              "necesidades": [
+               {
+                "tipo": "contacto",
+                "cantidad": 1
+               }
+              ]
+             }
+            ]
+           }
+          ]
+         },
+         {
+          "id": "int_g3vctp8zga",
+          "nombre": "Acústica 1",
+          "partes": [
+           {
+            "id": "parte_lojqa43zga",
+            "tipo": "guitarra_acustica",
+            "variantes": [
+             {
+              "id": "var_kcnc0l2zga",
+              "nombre": "Se conecta con cable",
+              "canales": [
+               {
+                "id": "ch_kgtqityzga",
+                "nombre": "Guitarra acústica",
+                "ancho": "mono",
+                "conexion": "di",
+                "familia": "guitarras",
+                "generico": "di",
+                "preferido": "Caja directa activa Radial J48",
+                "alternativas": [
+                 "BSS AR-133",
+                 "Klark Teknik DN100",
+                 "Entrada de instrumento (Hi-Z) en consola"
+                ],
+                "phantom": false
+               }
+              ],
+              "necesidades": [
+               {
+                "tipo": "base_guitarra",
+                "cantidad": 1
+               }
+              ]
+             }
+            ]
+           },
+           {
+            "id": "parte_hxqoss3zga",
+            "tipo": "voz",
+            "variantes": [
+             {
+              "id": "var_bpdrgsqzga",
+              "nombre": "Inalámbrica",
+              "canales": [
+               {
+                "id": "ch_bwgcdrxzga",
+                "nombre": "Voz",
+                "ancho": "mono",
+                "conexion": "mic",
+                "familia": "voces",
+                "generico": "mic_voz_inalambrico",
+                "preferido": "Shure QLXD / ULXD con cápsula Beta 58A",
+                "alternativas": [
+                 "Sennheiser EW-D con cápsula e 935",
+                 "Shure SLXD con cápsula SM58"
+                ],
+                "phantom": false
+               }
+              ],
+              "necesidades": [
+               {
+                "tipo": "base_mic",
+                "cantidad": 1
+               }
+              ]
+             }
+            ]
+           }
+          ]
+         },
+         {
+          "id": "int_wn9l35uzga",
+          "nombre": "Acústica 2",
+          "partes": [
+           {
+            "id": "parte_vsnx2auzga",
+            "tipo": "guitarra_acustica",
+            "variantes": [
+             {
+              "id": "var_5zsfhjnzga",
+              "nombre": "Se conecta con cable",
+              "canales": [
+               {
+                "id": "ch_bwdwed8zga",
+                "nombre": "Guitarra acústica",
+                "ancho": "mono",
+                "conexion": "di",
+                "familia": "guitarras",
+                "generico": "di",
+                "preferido": "Caja directa activa Radial J48",
+                "alternativas": [
+                 "BSS AR-133",
+                 "Klark Teknik DN100",
+                 "Entrada de instrumento (Hi-Z) en consola"
+                ],
+                "phantom": false
+               }
+              ],
+              "necesidades": [
+               {
+                "tipo": "base_guitarra",
+                "cantidad": 1
+               }
+              ]
+             }
+            ]
+           },
+           {
+            "id": "parte_sbkwvcrzga",
+            "tipo": "voz",
+            "variantes": [
+             {
+              "id": "var_8lcds77zga",
+              "nombre": "Inalámbrica",
+              "canales": [
+               {
+                "id": "ch_fvd5s0izga",
+                "nombre": "Voz",
+                "ancho": "mono",
+                "conexion": "mic",
+                "familia": "voces",
+                "generico": "mic_voz_inalambrico",
+                "preferido": "Shure QLXD / ULXD con cápsula Beta 58A",
+                "alternativas": [
+                 "Sennheiser EW-D con cápsula e 935",
+                 "Shure SLXD con cápsula SM58"
+                ],
+                "phantom": false
+               }
+              ],
+              "necesidades": [
+               {
+                "tipo": "base_mic",
+                "cantidad": 1
+               }
+              ]
+             }
+            ]
+           }
+          ]
+         },
+         {
+          "id": "int_yxgppttzga",
+          "nombre": "Eléctrico A",
+          "partes": [
+           {
+            "id": "parte_o7pfd9hzga",
+            "tipo": "guitarra_electrica",
+            "variantes": [
+             {
+              "id": "var_gvkoglxzga",
+              "nombre": "Directo en estéreo",
+              "canales": [
+               {
+                "id": "ch_y8doc3hzga",
+                "nombre": "Guitarra eléctrica",
+                "ancho": "estereo",
+                "conexion": "linea",
+                "familia": "guitarras",
+                "generico": "linea",
+                "preferido": "Línea balanceada desde procesador",
+                "alternativas": [
+                 "Caja directa"
+                ],
+                "phantom": false
+               }
+              ],
+              "necesidades": [
+               {
+                "tipo": "contacto",
+                "cantidad": 1
+               }
+              ]
+             },
+             {
+              "id": "var_jw2ppv9zga",
+              "nombre": "Directo en mono",
+              "canales": [
+               {
+                "id": "ch_m8zft9izga",
+                "nombre": "Guitarra eléctrica",
+                "ancho": "mono",
+                "conexion": "linea",
+                "familia": "guitarras",
+                "generico": "linea",
+                "preferido": "Línea balanceada desde procesador",
+                "alternativas": [
+                 "Caja directa"
+                ],
+                "phantom": false
+               }
+              ],
+              "necesidades": [
+               {
+                "tipo": "contacto",
+                "cantidad": 1
+               }
+              ]
+             }
+            ]
+           },
+           {
+            "id": "parte_20q4az8zga",
+            "tipo": "voz",
+            "variantes": [
+             {
+              "id": "var_pafpkrazga",
+              "nombre": "Alámbrica",
+              "canales": [
+               {
+                "id": "ch_wsxbn92zga",
+                "nombre": "Voz",
+                "ancho": "mono",
+                "conexion": "mic",
+                "familia": "voces",
+                "generico": "mic_voz",
+                "preferido": "Shure Beta 58A",
+                "alternativas": [
+                 "Shure SM58",
+                 "Sennheiser e 935"
+                ],
+                "phantom": false
+               }
+              ],
+              "necesidades": [
+               {
+                "tipo": "base_mic",
+                "cantidad": 1
+               }
+              ]
+             }
+            ]
+           }
+          ]
+         },
+         {
+          "id": "int_79rmfizzga",
+          "nombre": "Eléctrico B",
+          "partes": [
+           {
+            "id": "parte_0x4rxctzga",
+            "tipo": "guitarra_electrica",
+            "variantes": [
+             {
+              "id": "var_v7qq316zga",
+              "nombre": "Directo en estéreo",
+              "canales": [
+               {
+                "id": "ch_9dpsps6zga",
+                "nombre": "Guitarra eléctrica",
+                "ancho": "estereo",
+                "conexion": "linea",
+                "familia": "guitarras",
+                "generico": "linea",
+                "preferido": "Línea balanceada desde procesador",
+                "alternativas": [
+                 "Caja directa"
+                ],
+                "phantom": false
+               }
+              ],
+              "necesidades": [
+               {
+                "tipo": "contacto",
+                "cantidad": 1
+               }
+              ]
+             },
+             {
+              "id": "var_a0l1sikzga",
+              "nombre": "Directo en mono",
+              "canales": [
+               {
+                "id": "ch_wjki1ehzga",
+                "nombre": "Guitarra eléctrica",
+                "ancho": "mono",
+                "conexion": "linea",
+                "familia": "guitarras",
+                "generico": "linea",
+                "preferido": "Línea balanceada desde procesador",
+                "alternativas": [
+                 "Caja directa"
+                ],
+                "phantom": false
+               }
+              ],
+              "necesidades": [
+               {
+                "tipo": "contacto",
+                "cantidad": 1
+               }
+              ]
+             }
+            ]
+           }
+          ]
+         },
+         {
+          "id": "int_1xidbh8zga",
+          "nombre": "Eléctrico C",
+          "partes": [
+           {
+            "id": "parte_jw9urkozga",
+            "tipo": "guitarra_electrica",
+            "variantes": [
+             {
+              "id": "var_2m6rs8qzga",
+              "nombre": "Directo en estéreo",
+              "canales": [
+               {
+                "id": "ch_hgss50xzga",
+                "nombre": "Guitarra eléctrica",
+                "ancho": "estereo",
+                "conexion": "linea",
+                "familia": "guitarras",
+                "generico": "linea",
+                "preferido": "Línea balanceada desde procesador",
+                "alternativas": [
+                 "Caja directa"
+                ],
+                "phantom": false
+               }
+              ],
+              "necesidades": [
+               {
+                "tipo": "contacto",
+                "cantidad": 1
+               }
+              ]
+             },
+             {
+              "id": "var_jy4lon9zga",
+              "nombre": "Directo en mono",
+              "canales": [
+               {
+                "id": "ch_swsneogzga",
+                "nombre": "Guitarra eléctrica",
+                "ancho": "mono",
+                "conexion": "linea",
+                "familia": "guitarras",
+                "generico": "linea",
+                "preferido": "Línea balanceada desde procesador",
+                "alternativas": [
+                 "Caja directa"
+                ],
+                "phantom": false
+               }
+              ],
+              "necesidades": [
+               {
+                "tipo": "contacto",
+                "cantidad": 1
+               }
+              ]
+             }
+            ]
+           }
+          ]
+         },
+         {
+          "id": "int_occkpzuzga",
+          "nombre": "Tecladista",
+          "partes": [
+           {
+            "id": "parte_nlhnvrazga",
+            "tipo": "teclado",
+            "variantes": [
+             {
+              "id": "var_wiohle0zga",
+              "nombre": "Un teclado en estéreo",
+              "canales": [
+               {
+                "id": "ch_u13se1dzga",
+                "nombre": "Teclado",
+                "ancho": "estereo",
+                "conexion": "di",
+                "familia": "teclados",
+                "generico": "di",
+                "preferido": "Caja directa activa Radial J48",
+                "alternativas": [
+                 "BSS AR-133",
+                 "Klark Teknik DN100",
+                 "Entrada de instrumento (Hi-Z) en consola"
+                ],
+                "phantom": false
+               }
+              ],
+              "necesidades": [
+               {
+                "tipo": "base_teclado",
+                "cantidad": 1
+               },
+               {
+                "tipo": "contacto",
+                "cantidad": 1
+               }
+              ]
+             },
+             {
+              "id": "var_c1lgccpzga",
+              "nombre": "Dos teclados en estéreo",
+              "nota": "Base doble para teclado.",
+              "canales": [
+               {
+                "id": "ch_z6ycuprzga",
+                "nombre": "Teclado",
+                "ancho": "estereo",
+                "conexion": "di",
+                "familia": "teclados",
+                "generico": "di",
+                "preferido": "Caja directa activa Radial J48",
+                "alternativas": [
+                 "BSS AR-133",
+                 "Klark Teknik DN100",
+                 "Entrada de instrumento (Hi-Z) en consola"
+                ],
+                "phantom": false
+               },
+               {
+                "id": "ch_hgvdvsgzga",
+                "nombre": "Synth",
+                "ancho": "estereo",
+                "conexion": "di",
+                "familia": "teclados",
+                "generico": "di",
+                "preferido": "Caja directa activa Radial J48",
+                "alternativas": [
+                 "BSS AR-133",
+                 "Klark Teknik DN100",
+                 "Entrada de instrumento (Hi-Z) en consola"
+                ],
+                "phantom": false
+               }
+              ],
+              "necesidades": [
+               {
+                "tipo": "base_teclado",
+                "cantidad": 1
+               },
+               {
+                "tipo": "contacto",
+                "cantidad": 1
+               }
+              ]
+             }
+            ]
+           }
+          ]
+         },
+         {
+          "id": "int_3fnb0o4zga",
+          "nombre": "Voz 1",
+          "partes": [
+           {
+            "id": "parte_i6oo6sgzga",
+            "tipo": "voz",
+            "variantes": [
+             {
+              "id": "var_wjlp9k7zga",
+              "nombre": "Inalámbrica",
+              "canales": [
+               {
+                "id": "ch_qhknduvzga",
+                "nombre": "Voz",
+                "ancho": "mono",
+                "conexion": "mic",
+                "familia": "voces",
+                "generico": "mic_voz_inalambrico",
+                "preferido": "Shure QLXD / ULXD con cápsula Beta 58A",
+                "alternativas": [
+                 "Sennheiser EW-D con cápsula e 935",
+                 "Shure SLXD con cápsula SM58"
+                ],
+                "phantom": false
+               }
+              ],
+              "necesidades": [
+               {
+                "tipo": "base_mic",
+                "cantidad": 1
+               }
+              ]
+             }
+            ]
+           }
+          ]
+         },
+         {
+          "id": "int_2r85ahczga",
+          "nombre": "Voz 2",
+          "partes": [
+           {
+            "id": "parte_h3upseyzga",
+            "tipo": "voz",
+            "variantes": [
+             {
+              "id": "var_ybki6euzga",
+              "nombre": "Inalámbrica",
+              "canales": [
+               {
+                "id": "ch_9yraycazga",
+                "nombre": "Voz",
+                "ancho": "mono",
+                "conexion": "mic",
+                "familia": "voces",
+                "generico": "mic_voz_inalambrico",
+                "preferido": "Shure QLXD / ULXD con cápsula Beta 58A",
+                "alternativas": [
+                 "Sennheiser EW-D con cápsula e 935",
+                 "Shure SLXD con cápsula SM58"
+                ],
+                "phantom": false
+               }
+              ],
+              "necesidades": [
+               {
+                "tipo": "base_mic",
+                "cantidad": 1
+               }
+              ]
+             }
+            ]
+           }
+          ]
+         }
+        ],
+        "marca": {
+         "principal": "#1f3a5f",
+         "apoyo": "#c8a24a"
+        },
+        "equipo": [
+         {
+          "id": "eq_foh",
+          "nombre": "Persona Sala",
+          "funcion": "Ingeniero de sala",
+          "telefono": "5550000001"
+         },
+         {
+          "id": "eq_mon",
+          "nombre": "Persona Monitores",
+          "funcion": "Monitores"
+         }
+        ]
+       }
+      }
+     ],
+     "fin": "2027-02-14",
+     "logistica": {
+      "equipo": [
+       "eq_foh"
+      ]
+     }
+    },
+    {
+     "id": "ev_ctcr3efzga",
+     "nombre": "Evento 2 · el lugar pone todo",
+     "fecha": "el sábado que viene",
+     "lugar": "",
+     "aforo": "1,500 personas",
+     "tipo": "",
+     "contactoDia": "Contacto de producción · 33 0000 0000",
+     "modo": "pro",
+     "participaciones": [
+      {
+       "integranteId": "int_olty5ctzga",
+       "variantes": {
+        "parte_xqdtwz2zga": "var_3ltzyjtzga"
+       },
+       "monitoreo": "inear_lugar"
+      },
+      {
+       "integranteId": "int_8o6luyrzga",
+       "variantes": {
+        "parte_9vaq9p6zga": "var_esh208tzga"
+       },
+       "monitoreo": "inear_lugar"
+      },
+      {
+       "integranteId": "int_daoi9oyzga",
+       "variantes": {
+        "parte_dhj9o4ozga": "var_i7849fbzga"
+       },
+       "monitoreo": "inear_lugar"
+      },
+      {
+       "integranteId": "int_g3vctp8zga",
+       "variantes": {
+        "parte_lojqa43zga": "var_kcnc0l2zga",
+        "parte_hxqoss3zga": "var_bpdrgsqzga"
+       },
+       "monitoreo": "inear_lugar"
+      },
+      {
+       "integranteId": "int_wn9l35uzga",
+       "variantes": {
+        "parte_vsnx2auzga": "var_5zsfhjnzga",
+        "parte_sbkwvcrzga": "var_8lcds77zga"
+       },
+       "monitoreo": "inear_lugar"
+      },
+      {
+       "integranteId": "int_79rmfizzga",
+       "variantes": {
+        "parte_0x4rxctzga": "var_v7qq316zga"
+       },
+       "monitoreo": "inear_lugar"
+      },
+      {
+       "integranteId": "int_1xidbh8zga",
+       "variantes": {
+        "parte_jw9urkozga": "var_2m6rs8qzga"
+       },
+       "monitoreo": "inear_lugar"
+      },
+      {
+       "integranteId": "int_occkpzuzga",
+       "variantes": {
+        "parte_nlhnvrazga": "var_c1lgccpzga"
+       },
+       "monitoreo": "inear_lugar"
+      },
+      {
+       "integranteId": "int_3fnb0o4zga",
+       "variantes": {
+        "parte_i6oo6sgzga": "var_wjlp9k7zga"
+       },
+       "monitoreo": "inear_lugar"
+      },
+      {
+       "integranteId": "int_2r85ahczga",
+       "variantes": {
+        "parte_h3upseyzga": "var_ybki6euzga"
+       },
+       "monitoreo": "inear_lugar"
+      }
+     ],
+     "monitoreoTodos": "inear_lugar",
+     "quienPone": {
+      "pa": "lugar",
+      "consola": "lugar",
+      "microfonos": "lugar",
+      "cajas": "lugar",
+      "backline": "lugar"
+     },
+     "horarios": {
+      "llegada": "temprano",
+      "montaje": "",
+      "prueba": "",
+      "participacion": ""
+     },
+     "hospitalidad": "",
+     "notas": "",
+     "pro": {
+      "pa": "Line array profesional dimensionado al aforo, con cobertura uniforme",
+      "consolaSeparadas": true,
+      "consolaUna": true,
+      "backline": ""
+     },
+     "plot": [
+      {
+       "id": "el_ebo848qzga",
+       "tipo": "bateria",
+       "etiqueta": "Baterista",
+       "x": 41,
+       "y": 8,
+       "integranteId": "int_olty5ctzga"
+      },
+      {
+       "id": "el_p23g358zga",
+       "tipo": "persona",
+       "etiqueta": "Percusionista",
+       "x": 64,
+       "y": 12,
+       "integranteId": "int_8o6luyrzga"
+      },
+      {
+       "id": "el_3otjijzzga",
+       "tipo": "persona",
+       "etiqueta": "Bajista",
+       "x": 24,
+       "y": 14,
+       "integranteId": "int_daoi9oyzga"
+      },
+      {
+       "id": "el_1nwszvfzga",
+       "tipo": "teclado",
+       "etiqueta": "Tecladista",
+       "x": 6,
+       "y": 40,
+       "integranteId": "int_occkpzuzga"
+      },
+      {
+       "id": "el_yozs8sjzga",
+       "tipo": "persona",
+       "etiqueta": "Eléctrico B",
+       "x": 82,
+       "y": 40,
+       "integranteId": "int_79rmfizzga"
+      },
+      {
+       "id": "el_64b46k0zga",
+       "tipo": "persona",
+       "etiqueta": "Acústica 1",
+       "x": 24,
+       "y": 66,
+       "integranteId": "int_g3vctp8zga"
+      },
+      {
+       "id": "el_0rx0kiozga",
+       "tipo": "persona",
+       "etiqueta": "Voz 1",
+       "x": 38,
+       "y": 68,
+       "integranteId": "int_3fnb0o4zga"
+      },
+      {
+       "id": "el_5mkrg8tzga",
+       "tipo": "persona",
+       "etiqueta": "Voz 2",
+       "x": 51,
+       "y": 68,
+       "integranteId": "int_2r85ahczga"
+      },
+      {
+       "id": "el_wv337gazga",
+       "tipo": "persona",
+       "etiqueta": "Acústica 2",
+       "x": 64,
+       "y": 66,
+       "integranteId": "int_wn9l35uzga"
+      }
+     ],
+     "versiones": [],
+     "partioDe": "ev_2okg3vvzga"
+    }
+   ],
+   "marca": {
+    "principal": "#1f3a5f",
+    "apoyo": "#c8a24a"
+   },
+   "equipo": [
+    {
+     "id": "eq_foh",
+     "nombre": "Persona Sala",
+     "funcion": "Ingeniero de sala",
+     "telefono": "5550000001"
+    },
+    {
+     "id": "eq_mon",
+     "nombre": "Persona Monitores",
+     "funcion": "Monitores"
+    }
+   ]
+  },
+  {
+   "id": "min_vj6zkgwzga",
+   "nombre": "Ministerio chico (caso 2)",
+   "contacto": "",
+   "descripcion": "Ejemplo de prueba: dos personas, voz y guitarra.",
+   "alcance": "Este rider cubre lo que el ministerio necesita para su participación musical. No incluye el sonido de la palabra, el altar ni la iluminación del evento.",
+   "integrantes": [
+    {
+     "id": "int_9q1wkixzga",
+     "nombre": "Persona A",
+     "partes": [
+      {
+       "id": "parte_8ih35gezga",
+       "tipo": "voz",
+       "variantes": [
+        {
+         "id": "var_3a44854zga",
+         "nombre": "Alámbrica",
+         "canales": [
+          {
+           "id": "ch_jy853kfzga",
+           "nombre": "Voz",
+           "ancho": "mono",
+           "conexion": "mic",
+           "familia": "voces",
+           "generico": "mic_voz",
+           "preferido": "Shure Beta 58A",
+           "alternativas": [
+            "Shure SM58",
+            "Sennheiser e 935"
+           ],
+           "phantom": false
+          }
+         ],
+         "necesidades": [
+          {
+           "tipo": "base_mic",
+           "cantidad": 1
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "id": "parte_5vo8hrczga",
+       "tipo": "guitarra_acustica",
+       "variantes": [
+        {
+         "id": "var_ajq5zqkzga",
+         "nombre": "Se conecta con cable",
+         "canales": [
+          {
+           "id": "ch_z825z8kzga",
+           "nombre": "Guitarra acústica",
+           "ancho": "mono",
+           "conexion": "di",
+           "familia": "guitarras",
+           "generico": "di",
+           "preferido": "Caja directa activa Radial J48",
+           "alternativas": [
+            "BSS AR-133",
+            "Klark Teknik DN100",
+            "Entrada de instrumento (Hi-Z) en consola"
+           ],
+           "phantom": false
+          }
+         ],
+         "necesidades": [
+          {
+           "tipo": "base_guitarra",
+           "cantidad": 1
+          }
+         ]
+        },
+        {
+         "id": "var_0cgkc7hzga",
+         "nombre": "Sin conexión (microfoneada)",
+         "canales": [
+          {
+           "id": "ch_1ofhpldzga",
+           "nombre": "Guitarra acústica",
+           "ancho": "mono",
+           "conexion": "mic",
+           "familia": "guitarras",
+           "generico": "mic_instrumento",
+           "preferido": "Shure SM81",
+           "alternativas": [
+            "AKG C451 B",
+            "Rode NT5"
+           ],
+           "phantom": true
+          }
+         ],
+         "necesidades": [
+          {
+           "tipo": "base_mic_corta",
+           "cantidad": 1
+          },
+          {
+           "tipo": "base_guitarra",
+           "cantidad": 1
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "int_enb63yzzga",
+     "nombre": "Persona B",
+     "partes": [
+      {
+       "id": "parte_b9fwcbmzga",
+       "tipo": "voz",
+       "variantes": [
+        {
+         "id": "var_fofys4tzga",
+         "nombre": "Alámbrica",
+         "canales": [
+          {
+           "id": "ch_009ryz0zga",
+           "nombre": "Voz",
+           "ancho": "mono",
+           "conexion": "mic",
+           "familia": "voces",
+           "generico": "mic_voz",
+           "preferido": "Shure Beta 58A",
+           "alternativas": [
+            "Shure SM58",
+            "Sennheiser e 935"
+           ],
+           "phantom": false
+          }
+         ],
+         "necesidades": [
+          {
+           "tipo": "base_mic",
+           "cantidad": 1
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "eventos": [
+    {
+     "id": "ev_l2m0a27zga",
+     "nombre": "Adoración en la parroquia",
+     "fecha": "",
+     "lugar": "",
+     "aforo": "",
+     "tipo": "Adoración",
+     "contactoDia": "Persona A · 33 0000 0000",
+     "modo": "sencillo",
+     "participaciones": [
+      {
+       "integranteId": "int_9q1wkixzga",
+       "variantes": {
+        "parte_8ih35gezga": "var_3a44854zga",
+        "parte_5vo8hrczga": "var_ajq5zqkzga"
+       },
+       "monitoreo": "ninguno"
+      },
+      {
+       "integranteId": "int_enb63yzzga",
+       "variantes": {
+        "parte_b9fwcbmzga": "var_fofys4tzga"
+       },
+       "monitoreo": "ninguno"
+      }
+     ],
+     "monitoreoTodos": "ninguno",
+     "quienPone": {
+      "pa": "ministerio",
+      "consola": "ministerio",
+      "microfonos": "ministerio",
+      "cajas": "ministerio",
+      "backline": "ministerio"
+     },
+     "horarios": {
+      "llegada": "",
+      "montaje": "",
+      "prueba": "",
+      "participacion": ""
+     },
+     "hospitalidad": "Agua para 2 personas.",
+     "notas": "",
+     "pro": {
+      "pa": "",
+      "consolaSeparadas": true,
+      "consolaUna": true,
+      "backline": ""
+     },
+     "plot": [
+      {
+       "id": "el_fvth7omzga",
+       "tipo": "persona",
+       "etiqueta": "Persona A",
+       "x": 38,
+       "y": 50,
+       "integranteId": "int_9q1wkixzga"
+      },
+      {
+       "id": "el_zjv8sjozga",
+       "tipo": "persona",
+       "etiqueta": "Persona B",
+       "x": 54,
+       "y": 50,
+       "integranteId": "int_enb63yzzga"
+      }
+     ],
+     "versiones": []
+    },
+    {
+     "id": "ev_rzqcecazga",
+     "nombre": "Retiro en casa de retiros",
+     "fecha": "",
+     "lugar": "",
+     "aforo": "",
+     "tipo": "Retiro",
+     "contactoDia": "",
+     "modo": "sencillo",
+     "participaciones": [
+      {
+       "integranteId": "int_9q1wkixzga",
+       "variantes": {
+        "parte_8ih35gezga": "var_3a44854zga",
+        "parte_5vo8hrczga": "var_ajq5zqkzga"
+       },
+       "monitoreo": "inear_lugar"
+      },
+      {
+       "integranteId": "int_enb63yzzga",
+       "variantes": {
+        "parte_b9fwcbmzga": "var_fofys4tzga"
+       },
+       "monitoreo": "inear_lugar"
+      }
+     ],
+     "monitoreoTodos": "inear_lugar",
+     "quienPone": {
+      "pa": "lugar",
+      "consola": "lugar",
+      "microfonos": "lugar",
+      "cajas": "lugar",
+      "backline": "lugar"
+     },
+     "horarios": {
+      "llegada": "",
+      "montaje": "",
+      "prueba": "",
+      "participacion": ""
+     },
+     "hospitalidad": "Agua para 2 personas.",
+     "notas": "",
+     "pro": {
+      "pa": "",
+      "consolaSeparadas": true,
+      "consolaUna": true,
+      "backline": ""
+     },
+     "plot": [
+      {
+       "id": "el_c45sg1nzga",
+       "tipo": "persona",
+       "etiqueta": "Persona A",
+       "x": 40,
+       "y": 50,
+       "integranteId": "int_9q1wkixzga"
+      }
+     ],
+     "versiones": [],
+     "partioDe": "ev_l2m0a27zga"
+    }
+   ]
+  },
+  {
+   "id": "min_f8ootdrzga",
+   "nombre": "Solista con pista (caso 3)",
+   "contacto": "",
+   "descripcion": "Ejemplo de prueba: voz, guitarra y pista.",
+   "alcance": "Este rider cubre lo que el ministerio necesita para su participación musical. No incluye el sonido de la palabra, el altar ni la iluminación del evento.",
+   "integrantes": [
+    {
+     "id": "int_8abygj9zga",
+     "nombre": "Solista",
+     "partes": [
+      {
+       "id": "parte_svsboo1zga",
+       "tipo": "voz",
+       "variantes": [
+        {
+         "id": "var_pfr6utkzga",
+         "nombre": "Alámbrica",
+         "canales": [
+          {
+           "id": "ch_q5pf9xnzga",
+           "nombre": "Voz",
+           "ancho": "mono",
+           "conexion": "mic",
+           "familia": "voces",
+           "generico": "mic_voz",
+           "preferido": "Shure Beta 58A",
+           "alternativas": [
+            "Shure SM58",
+            "Sennheiser e 935"
+           ],
+           "phantom": false
+          }
+         ],
+         "necesidades": [
+          {
+           "tipo": "base_mic",
+           "cantidad": 1
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "id": "parte_x6vzs90zga",
+       "tipo": "guitarra_acustica",
+       "variantes": [
+        {
+         "id": "var_extgnvpzga",
+         "nombre": "Se conecta con cable",
+         "canales": [
+          {
+           "id": "ch_19l0xkezga",
+           "nombre": "Guitarra acústica",
+           "ancho": "mono",
+           "conexion": "di",
+           "familia": "guitarras",
+           "generico": "di",
+           "preferido": "Caja directa activa Radial J48",
+           "alternativas": [
+            "BSS AR-133",
+            "Klark Teknik DN100",
+            "Entrada de instrumento (Hi-Z) en consola"
+           ],
+           "phantom": false
+          }
+         ],
+         "necesidades": [
+          {
+           "tipo": "base_guitarra",
+           "cantidad": 1
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "id": "parte_b4urnskzga",
+       "tipo": "pistas",
+       "variantes": [
+        {
+         "id": "var_k41af9wzga",
+         "nombre": "Desde su computadora",
+         "canales": [
+          {
+           "id": "ch_d4g9f87zga",
+           "nombre": "Pista",
+           "ancho": "estereo",
+           "conexion": "di",
+           "familia": "pistas",
+           "generico": "di",
+           "preferido": "Caja directa activa Radial J48",
+           "alternativas": [
+            "BSS AR-133",
+            "Klark Teknik DN100",
+            "Entrada de instrumento (Hi-Z) en consola"
+           ],
+           "phantom": false
+          }
+         ],
+         "necesidades": [
+          {
+           "tipo": "mesa",
+           "cantidad": 1
+          },
+          {
+           "tipo": "contacto",
+           "cantidad": 1
+          }
+         ]
+        },
+        {
+         "id": "var_djad0rwzga",
+         "nombre": "Desde teléfono o tableta",
+         "canales": [
+          {
+           "id": "ch_rla01tkzga",
+           "nombre": "Pista",
+           "ancho": "estereo",
+           "conexion": "di",
+           "familia": "pistas",
+           "generico": "di",
+           "preferido": "Caja directa activa Radial J48",
+           "alternativas": [
+            "BSS AR-133",
+            "Klark Teknik DN100",
+            "Entrada de instrumento (Hi-Z) en consola"
+           ],
+           "phantom": false
+          }
+         ],
+         "necesidades": []
+        },
+        {
+         "id": "var_ayuk2m8zga",
+         "nombre": "La reproduce el sonidista",
+         "nota": "La pista se entrega antes al sonidista del lugar y se reproduce desde la consola.",
+         "canales": [],
+         "necesidades": []
+        }
+       ]
+      },
+      {
+       "id": "parte_rkl4iwbzga",
+       "tipo": "click",
+       "variantes": [
+        {
+         "id": "var_m0et5bczga",
+         "nombre": "Sí, lo lanza",
+         "canales": [
+          {
+           "id": "ch_vsku1r3zga",
+           "nombre": "Click",
+           "ancho": "mono",
+           "conexion": "di",
+           "familia": "pistas",
+           "generico": "click",
+           "preferido": "Caja directa (DI) + cable XLR",
+           "alternativas": [
+            "Salida balanceada de su interfaz"
+           ],
+           "phantom": false,
+           "soloInEar": true
+          }
+         ],
+         "necesidades": []
+        },
+        {
+         "id": "var_v4d9oytzga",
+         "nombre": "No en este evento",
+         "canales": [],
+         "necesidades": []
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "eventos": [
+    {
+     "id": "ev_d8omnjbzga",
+     "nombre": "Evento A · Concierto",
+     "fecha": "",
+     "lugar": "",
+     "aforo": "",
+     "tipo": "",
+     "contactoDia": "Solista · 33 0000 0000",
+     "modo": "sencillo",
+     "participaciones": [
+      {
+       "integranteId": "int_8abygj9zga",
+       "variantes": {
+        "parte_svsboo1zga": "var_pfr6utkzga",
+        "parte_x6vzs90zga": "var_extgnvpzga",
+        "parte_b4urnskzga": "var_k41af9wzga",
+        "parte_rkl4iwbzga": "var_m0et5bczga"
+       },
+       "monitoreo": "inear_propio"
+      }
+     ],
+     "monitoreoTodos": "inear_propio",
+     "quienPone": {
+      "pa": "lugar",
+      "consola": "lugar",
+      "microfonos": "lugar",
+      "cajas": "lugar",
+      "backline": "ministerio"
+     },
+     "horarios": {
+      "llegada": "",
+      "montaje": "",
+      "prueba": "",
+      "participacion": ""
+     },
+     "hospitalidad": "Agua para 1 persona y un lugar seguro para el estuche y la computadora.",
+     "notas": "",
+     "pro": {
+      "pa": "",
+      "consolaSeparadas": true,
+      "consolaUna": true,
+      "backline": ""
+     },
+     "plot": [
+      {
+       "id": "el_ix2dbq3zga",
+       "tipo": "persona",
+       "etiqueta": "Solista",
+       "x": 45,
+       "y": 45,
+       "integranteId": "int_8abygj9zga"
+      }
+     ],
+     "versiones": []
+    },
+    {
+     "id": "ev_et09uuozga",
+     "nombre": "Evento B · Evento chico",
+     "fecha": "",
+     "lugar": "",
+     "aforo": "",
+     "tipo": "",
+     "contactoDia": "Solista · 33 0000 0000",
+     "modo": "sencillo",
+     "participaciones": [
+      {
+       "integranteId": "int_8abygj9zga",
+       "variantes": {
+        "parte_svsboo1zga": "var_pfr6utkzga",
+        "parte_x6vzs90zga": "var_extgnvpzga",
+        "parte_b4urnskzga": "var_ayuk2m8zga",
+        "parte_rkl4iwbzga": "var_v4d9oytzga"
+       },
+       "monitoreo": "piso"
+      }
+     ],
+     "monitoreoTodos": "piso",
+     "quienPone": {
+      "pa": "lugar",
+      "consola": "lugar",
+      "microfonos": "lugar",
+      "cajas": "lugar",
+      "backline": "ministerio"
+     },
+     "horarios": {
+      "llegada": "",
+      "montaje": "",
+      "prueba": "",
+      "participacion": ""
+     },
+     "hospitalidad": "",
+     "notas": "",
+     "pro": {
+      "pa": "",
+      "consolaSeparadas": true,
+      "consolaUna": true,
+      "backline": ""
+     },
+     "plot": [
+      {
+       "id": "el_v8mz3ytzga",
+       "tipo": "persona",
+       "etiqueta": "Solista",
+       "x": 45,
+       "y": 45,
+       "integranteId": "int_8abygj9zga"
+      }
+     ],
+     "versiones": []
+    },
+    {
+     "id": "ev_wnolsfbzga",
+     "nombre": "Evento C · Mínimo",
+     "fecha": "",
+     "lugar": "",
+     "aforo": "",
+     "tipo": "",
+     "contactoDia": "Solista · 33 0000 0000",
+     "modo": "sencillo",
+     "participaciones": [
+      {
+       "integranteId": "int_8abygj9zga",
+       "variantes": {
+        "parte_svsboo1zga": "var_pfr6utkzga",
+        "parte_x6vzs90zga": "var_extgnvpzga",
+        "parte_b4urnskzga": "var_djad0rwzga",
+        "parte_rkl4iwbzga": "var_v4d9oytzga"
+       },
+       "monitoreo": "ninguno"
+      }
+     ],
+     "monitoreoTodos": "ninguno",
+     "quienPone": {
+      "pa": "lugar",
+      "consola": "lugar",
+      "microfonos": "lugar",
+      "cajas": "lugar",
+      "backline": "ministerio"
+     },
+     "horarios": {
+      "llegada": "",
+      "montaje": "",
+      "prueba": "",
+      "participacion": ""
+     },
+     "hospitalidad": "",
+     "notas": "",
+     "pro": {
+      "pa": "",
+      "consolaSeparadas": true,
+      "consolaUna": true,
+      "backline": ""
+     },
+     "plot": [
+      {
+       "id": "el_medtmvdzga",
+       "tipo": "persona",
+       "etiqueta": "Solista",
+       "x": 45,
+       "y": 45,
+       "integranteId": "int_8abygj9zga"
+      }
+     ],
+     "versiones": []
+    }
+   ]
+  }
+ ],
+ "idioma": "es",
+ "modo": "pro"
+}
