@@ -6,7 +6,7 @@ import { join } from 'node:path';
 const AQUI = new URL('.', import.meta.url).pathname;
 const MIGRACIONES = join(AQUI, '..', 'migrations');
 
-const SUPABASE = readFileSync(join(AQUI, '..', 'local', 'supabase-local.sql'), 'utf8');
+export const SUPABASE = readFileSync(join(AQUI, '..', 'local', 'supabase-local.sql'), 'utf8');
 
 export type Base = PGlite;
 

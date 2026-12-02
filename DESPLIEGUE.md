@@ -10,6 +10,7 @@ Diseños: [organizacion-ministerio.md](docs/designs/organizacion-ministerio.md) 
 
 - **Plan de pago.** El plan gratis pausa los proyectos sin uso, y entonces los links de músicos y clientes dejan de responder.
 - **Postgres 15 o más nuevo** (P12). Revísalo en *Project Settings › Infrastructure*. Las vistas usan `security_invoker`, que necesita Postgres 15.
+- **¿En qué proyecto?** Sin decidir: ver `../ECOSISTEMA.md` (la base será el núcleo compartido con otras apps de TdD, como Cifrados). Las migraciones ya pueden correr en un proyecto que tenga otras apps: solo quitan permisos a lo suyo (lo prueba `supabase/pruebas/convivencia.test.ts`). Aun así, nombres de tabla como `eventos` o `personas` chocarían con los de la Bitácora: **nunca en el proyecto de la Bitácora**.
 
 ### Base de datos
 
@@ -77,7 +78,7 @@ La contratación no agrega variables nuevas: usa `LINK_SECRETO` y `URL_MANAGEMEN
 
 ## 2. Las apps
 
-Las dos son páginas estáticas (React + Vite). Publícalas **bajo el mismo dominio** (P11), por ejemplo `/riders` y `/management`; si no, "Ver rider" pide volver a entrar.
+Las dos son páginas estáticas (React + Vite). **Cada app va en su propio dominio** (Memo, 2026-12-02; cierra P11): Riders en `riders.tiempodedios.mx` y Management en el suyo. Las dos usan la misma base, así que la cuenta es la misma; la primera vez que alguien abre "Ver rider" entra una vez en Riders y su sesión queda guardada ahí.
 
 ```bash
 cd app && npm ci && npm run build

@@ -345,6 +345,7 @@ select i.evento_id, e.ministerio_id, m.ref_riders as ref_riders_persona, m.nombr
     or (i.estado = 'retirada' and x.ref is not null)
     or (i.estado = 'confirmo' and x.ref is null);
 
+revoke all on avisos_rider from anon, authenticated;
 grant select on avisos_rider to authenticated;
 
 -- ───────────── El link del músico (solo service_role; la llave la revisa la función de Supabase) ─────────────
@@ -434,7 +435,23 @@ end $$;
 
 -- ───────────── Quién puede llamar qué ─────────────
 
-revoke all on all functions in schema public from public, anon, authenticated;
+-- Solo las funciones de 0002 y 0003, nunca "all functions in schema public": la base se compartirá con otras apps
+-- y quitarles sus funciones las apagaría. Lo prueba pruebas/convivencia.test.ts.
+do $$
+declare f regprocedure;
+begin
+  for f in select p.oid::regprocedure from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+    where n.nspname = 'public' and p.proname = any (array[
+      'es_del_ministerio', 'es_lider', 'ministerio_del_evento',
+      'difiere', 'recalcular_reconfirmacion', 'antes_de_cambiar_evento', 'despues_de_cambiar_evento', 'reconfirmarian',
+      'escribir_historial', 'copia_confirmada', 'campo_fecha', 'campo_hora', 'choque',
+      'crear_ministerio', 'guardar_ministerio', 'crear_membresia', 'guardar_membresia', 'borrar_membresia',
+      'guardar_evento', 'borrar_evento', 'comitiva_poner', 'comitiva_quitar', 'marcar_respuesta',
+      'limpiar_persona', 'borrar_datos_persona', 'comitiva_publica', 'link_abrir', 'link_mi_invitacion', 'contestar_link'])
+  loop
+    execute format('revoke all on function %s from public, anon, authenticated', f);
+  end loop;
+end $$;
 grant execute on function
   es_del_ministerio(uuid), es_lider(uuid), ministerio_del_evento(uuid),
   reconfirmarian(uuid, jsonb), crear_ministerio(text, jsonb), guardar_ministerio(uuid, int, jsonb),

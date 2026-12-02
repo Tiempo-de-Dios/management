@@ -1,8 +1,11 @@
 -- 0002 · Reglas por fila y permisos por operación (diseño: "Quién puede ver y cambiar qué").
 -- Supabase da todos los permisos de las tablas a anon y authenticated: aquí se quitan y se dan solo los necesarios.
 
-revoke all on all tables in schema public from anon, authenticated;
-revoke all on all sequences in schema public from anon, authenticated;
+-- Solo las tablas de esta app, nunca "all tables in schema public": la base se compartirá con otras apps
+-- (p. ej. las tablas cif_* de Cifrados) y quitarles los permisos las apagaría. Lo prueba pruebas/convivencia.test.ts.
+revoke all on ministerios, personas, cuentas_ministerio, eventos, membresias, evento_rider, evento_versiones,
+  puestos, pendientes, invitaciones, historial_invitacion, dispositivos from anon, authenticated;
+revoke all on sequence historial_invitacion_id_seq from anon, authenticated;
 
 -- ¿El usuario es líder o coordinador de ese ministerio? (security definer para no depender de las reglas de cuentas_ministerio)
 create function es_del_ministerio(m uuid) returns boolean
