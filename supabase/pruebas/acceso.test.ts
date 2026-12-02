@@ -193,6 +193,17 @@ describe('reconfirmar', () => {
     expect(await estado(ANA)).toBe('confirmo');
   });
 
+  test('si nadie ha confirmado, completar el lugar no deja "qué cambió" (0010)', async () => {
+    await db.query(`select guardar_evento($1, 'ev_nuevo', '{"nombre":"Retiro"}', null, null, null)`, [MIN_A]);
+    const { id, version } = await uno<{ id: string; version: number }>(`select id, version from eventos where ref_riders = 'ev_nuevo'`);
+    await db.query(`select comitiva_poner($1, $2)`, [id, LUIS]);
+    await db.query(`select guardar_evento($1, 'ev_nuevo', '{"lugar":"Ameca, Jal."}', $2, null, null)`, [MIN_A, version]);
+    const ev = await uno<{ c: unknown; lugar: string }>('select cambio_anterior c, lugar from eventos where id = $1', [id]);
+    expect(ev.lugar).toBe('Ameca, Jal.');
+    expect(ev.c).toBeNull();
+    expect(await estado(LUIS, id)).toBe('sin_contestar');
+  });
+
   test('guardar el mismo valor no hace nada', async () => {
     await db.query(`select guardar_evento($1, 'ev_a1', '{"hora_llegada":"17:00","lugar":"Auditorio Centro"}', 1, null, null)`, [
       MIN_A,
