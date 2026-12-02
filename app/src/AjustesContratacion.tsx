@@ -4,26 +4,32 @@ import { todoDelMinisterio, type MinisterioFila } from './api';
 import {
   aCentavos,
   ANEXO,
+  aplicaDe,
   CAMBIOS,
   condicionesDe,
   cuandoTexto,
   dinero,
   EJEMPLOS,
-  lugarDe,
-  nuncaSale,
   ordenarClausulas,
-  TEMAS,
+  renglonesDe,
+  VA_EN,
+  vaEnDe,
   type Ajustes,
   type ClausulaContrato,
   type Cuando,
   type Cuota,
   type Hecho,
+  type ParteSonido,
+  type Quien,
+  type Renglon,
+  type Rubro,
   type Tarifa,
   type Tema,
+  type VaEn,
 } from './contratacion';
-import type { T } from './i18n';
+import type { Clave, T } from './i18n';
 import { bajar, datosDeTodo, pdfDeTodo } from './pdf';
-import { Field, Ico, Pagina, useApp, useCarga, useConfirmar } from './ui';
+import { Field, Ico, Pagina, Seg, useApp, useCarga, useConfirmar } from './ui';
 
 export function AjustesContratacion({ ministerio }: { ministerio: MinisterioFila }) {
   const { t, api } = useApp();
@@ -40,6 +46,7 @@ export function AjustesContratacion({ ministerio }: { ministerio: MinisterioFila
         <div className="dos-col">
           <FormaAjustes key={datos[0].version ?? 0} ministerioId={ministerio.id} a={datos[0]} recargar={recargar} />
           <div className="stack">
+            <QuienPone key={`qp:${datos[0].version ?? 0}`} ministerioId={ministerio.id} a={datos[0]} recargar={recargar} />
             <Tarifas ministerioId={ministerio.id} tarifas={datos[1]} recargar={recargar} />
             <Clausulas ministerioId={ministerio.id} clausulas={datos[2]} ajustes={datos[0]} recargar={recargar} />
             <DescargarTodo ministerio={ministerio} />
@@ -59,7 +66,7 @@ function FormaAjustes({ ministerioId, a, recargar }: { ministerioId: string; a: 
   const suma = v.plan_pagos.reduce((s, c) => s + (Number(c.porcentaje) || 0), 0);
   const ponerCuota = (i: number, c: Partial<Cuota>) => setV({ ...v, plan_pagos: v.plan_pagos.map((x, j) => (j === i ? limpiar({ ...x, ...c }) : x)) });
   const guardar = async () => {
-    const { version: _v, ...resto } = v;
+    const { version: _v, quien_pone: _q, ...resto } = v; // "¿Quién pone qué?" se guarda en su tarjeta
     const r = await api.guardarAjustesContratacion(ministerioId, a.version, resto);
     if (r.choque) setAviso(t('choque'));
     else if (r.error) setAviso(t(r.motivo === 'plan' ? 'a_planNoSuma' : r.motivo === 'url' ? 'a_urlNoValida' : 'm_noSeGuardo'));
@@ -226,106 +233,176 @@ function TarifaForma({ ministerioId, tarifa, recargar }: { ministerioId: string;
 export const temaTxt = (t: T, x: Tema) =>
   t(x === 'sonido' ? 'k_sonido' : x === 'misa' || x === 'pago' || x === 'dias' ? `tema_${x}` : `rubro_${x}`);
 const minuscula = (x: string) => x.charAt(0).toLowerCase() + x.slice(1);
-/** "Si hay misa", "Si el organizador cubre el hospedaje"… */
-const siTxt = (t: T, h: Hecho) => t('a_si', { x: minuscula(t(`h_${h}`)) });
 
-type Lugar = Hecho | 'a_mano';
-type Abierta = { id: string } | { nueva: Lugar; ejemplo?: { titulo: string; texto: string }; n: number } | null;
+/** El nombre de un renglón en pantalla: los fijos con i18n, los propios como los escribió el ministerio. */
+export const nombreRenglon = (t: T, r: Renglon) =>
+  r.grupo === 'sonido' ? t(`rp_${r.id as ParteSonido}`) : r.grupo === 'logistica' ? t(`rubro_${r.id as Rubro}`) : r.nombre;
+export const GRUPOS = ['sonido', 'logistica', 'propio'] as const;
+export const grupoTxt = (t: T, g: Renglon['grupo']) => t(g === 'sonido' ? 'qp_sonido' : g === 'logistica' ? 'qp_logistica' : 'qp_propios');
 
-/** "Lo que dice el contrato": cada cláusula vive bajo la respuesta que la activa. Dónde la escribes es cuándo sale. */
+/** "¿Quién pone qué? (lo normal)": un renglón por cosa; Depende = cada evento lo decide. */
+function QuienPone({ ministerioId, a, recargar }: { ministerioId: string; a: Ajustes; recargar: () => void }) {
+  const { t, api } = useApp();
+  const [v, setV] = useState(a.quien_pone);
+  const [nuevo, setNuevo] = useState('');
+  const [aviso, setAviso] = useState('');
+  const renglones = renglonesDe({ ...a, quien_pone: v });
+  const poner = (id: string, q: Exclude<Quien, null> | 'depende') =>
+    setV((x) => {
+      const normal = { ...x.normal };
+      if (q === 'depende') delete normal[id];
+      else normal[id] = q;
+      return { ...x, normal };
+    });
+  const agregar = () => {
+    const nombre = nuevo.trim();
+    if (!nombre) return;
+    setV((x) => ({ ...x, extra: [...x.extra, { id: `x_${Date.now().toString(36)}`, nombre }] }));
+    setNuevo('');
+  };
+  const quitar = (id: string) => {
+    setV((x) => {
+      const { [id]: _, ...normal } = x.normal;
+      return { normal, extra: x.extra.filter((r) => r.id !== id) };
+    });
+  };
+  const guardar = async () => {
+    const r = await api.guardarAjustesContratacion(ministerioId, a.version, { quien_pone: v });
+    if (r.choque) setAviso(t('choque'));
+    else if (r.error) setAviso(t('m_noSeGuardo'));
+    else recargar();
+  };
+  return (
+    <section className="card stack-sm">
+      <h2>{t('qp_ajustesTitulo')}</h2>
+      <p className="small muted">{t('qp_ajustesSub')}</p>
+      {GRUPOS.map((g) => (
+        <div className="stack-xs" key={g}>
+          <h3>{grupoTxt(t, g)}</h3>
+          {renglones
+            .filter((r) => r.grupo === g)
+            .map((r) => (
+              <div className="renglon-pone" key={r.id}>
+                <span>{nombreRenglon(t, r)}</span>
+                <span className="row">
+                  <Seg
+                    label={nombreRenglon(t, r)}
+                    value={v.normal[r.id] ?? 'depende'}
+                    onChange={(q) => poner(r.id, q)}
+                    options={[
+                      { v: 'ministerio', label: t('qp_nosotros') },
+                      { v: 'organizador', label: t('qp_organizador') },
+                      { v: 'no_aplica', label: t('k_noAplica') },
+                      { v: 'depende', label: t('qp_depende') },
+                    ]}
+                  />
+                  {g === 'propio' && (
+                    <button type="button" className="link" aria-label={t('borrar')} onClick={() => quitar(r.id)}>
+                      <Ico n="x" />
+                    </button>
+                  )}
+                </span>
+              </div>
+            ))}
+          {g === 'propio' && (
+            <form
+              className="row flexwrap"
+              onSubmit={(e) => {
+                e.preventDefault();
+                agregar();
+              }}
+            >
+              <input value={nuevo} maxLength={80} placeholder={t('qp_nombreRenglon')} aria-label={t('qp_nombreRenglon')} onChange={(e) => setNuevo(e.target.value)} />
+              <button type="submit" className="btn ghost" disabled={!nuevo.trim()}>
+                <Ico n="mas" /> {t('qp_agregarRenglon')}
+              </button>
+            </form>
+          )}
+        </div>
+      ))}
+      {aviso && <p className="aviso">{aviso}</p>}
+      <button type="button" className="btn alinear-izq" onClick={guardar}>
+        {t('guardar')}
+      </button>
+    </section>
+  );
+}
+
+const VA_TXT: Record<VaEn, Clave> = { siempre: 'va_siempre', misa: 'va_misa', anticipo: 'va_anticipo', donativo: 'va_donativo', a_mano: 'va_a_mano' };
+/** "Hospedaje (el organizador cubre el hospedaje)"… para una cláusula de antes, que no tiene "Va en". */
+const condicionVieja = (t: T, aplica: Hecho[]) => condicionesDe(aplica).map((h) => minuscula(t(`h_${h}`))).join(' y ');
+
+type Abierta = { id: string } | { ejemplo?: { titulo: string; texto: string; aplica: Hecho[] }; n: number } | null;
+
+/** "Texto del contrato": una lista corta; cada cláusula con su "Va en". */
 function Clausulas({ ministerioId, clausulas, ajustes, recargar }: { ministerioId: string; clausulas: ClausulaContrato[]; ajustes: Ajustes; recargar: () => void }) {
   const { t } = useApp();
   const [abierta, setAbierta] = useState<Abierta>(null);
   const usados = new Set(clausulas.map((c) => c.titulo));
   const cerrar = () => setAbierta(null);
   const listo = () => (cerrar(), recargar());
-  const n = abierta && 'nueva' in abierta ? abierta.n + 1 : 1; // cada "Agregar" abre un formulario nuevo
+  const n = abierta && 'n' in abierta ? abierta.n + 1 : 1; // cada "Agregar" abre un formulario nuevo
   const fijas = [...(ajustes.texto_repertorio.trim() ? ['Repertorio'] : []), CAMBIOS.titulo, ANEXO.titulo];
-
-  const bloque = ({ lugar, etiqueta }: { lugar: Lugar; etiqueta?: string }) => {
-    const aqui = ordenarClausulas(clausulas).filter((c) => lugarDe(c.aplica) === lugar);
-    const ejemplos = EJEMPLOS.filter((e) => lugarDe(e.aplica) === lugar && !usados.has(e.titulo));
-    const nuevaAqui = abierta && 'nueva' in abierta && abierta.nueva === lugar ? abierta : null;
-    return (
-      <div className="lugar-clausula">
-        {etiqueta && <span className="small">{etiqueta}</span>}
-        <div className="stack-xs">
-          {aqui.map((c) =>
-            abierta && 'id' in abierta && abierta.id === c.id ? (
-              <ClausulaForma key={`${c.id}:${c.version}`} ministerioId={ministerioId} c={c} recargar={listo} onCerrar={cerrar} />
-            ) : (
-              <div key={c.id} className="row-between clausula-fila">
-                <span>
-                  <b>{c.titulo}</b>
-                  {condicionesDe(c.aplica).length > 1 && <span className="hint"> · {t('a_tambienPide', { x: condicionesDe(c.aplica).filter((h) => h !== lugar).map((h) => minuscula(t(`h_${h}`))).join(', ') })}</span>}
-                  {nuncaSale(c.aplica) && <span className="aviso">{t('a_nuncaSale')}</span>}
-                </span>
-                <button type="button" className="link" onClick={() => setAbierta({ id: c.id })}>
-                  {t('a_editar')}
-                </button>
-              </div>
-            ),
-          )}
-          {nuevaAqui ? (
-            <ClausulaForma
-              key={nuevaAqui.n}
-              ministerioId={ministerioId}
-              c={{ titulo: nuevaAqui.ejemplo?.titulo ?? '', texto: nuevaAqui.ejemplo?.texto ?? '', aplica: lugar === 'a_mano' ? [] : [lugar] }}
-              deEjemplo={!!nuevaAqui.ejemplo}
-              recargar={listo}
-              onCerrar={cerrar}
-            />
-          ) : (
-            <span className="row flexwrap acciones-lugar">
-              <button type="button" className="link" onClick={() => setAbierta({ nueva: lugar, n })}>
-                + {t('a_agregar')}
-              </button>
-              {ejemplos.map((e) => (
-                <button type="button" className="link" key={e.titulo} onClick={() => setAbierta({ nueva: lugar, ejemplo: e, n })}>
-                  {t('a_usarEjemploX', { x: e.titulo })}
-                </button>
-              ))}
-            </span>
-          )}
-        </div>
-      </div>
-    );
-  };
+  const nueva = abierta && 'n' in abierta ? abierta : null;
+  const ejemplos = EJEMPLOS.filter((e) => !usados.has(e.titulo));
 
   return (
     <section className="card stack-sm">
-      <h2>{t('a_clausulas')}</h2>
-      <p className="small muted">{t('a_clausulasSub')}</p>
-      <div className="tema-contrato">
-        <h3>{t('a_enTodos')}</h3>
-        {bloque({ lugar: 'siempre' })}
-        <p className="hint">{t('a_fijas', { x: fijas.join(' · ') })}</p>
+      <h2>{t('a_textoContrato')}</h2>
+      <p className="small muted">{t('a_textoContratoSub')}</p>
+      <div className="stack-xs">
+        {ordenarClausulas(clausulas).map((c) => {
+          const va = vaEnDe(c.aplica);
+          return abierta && 'id' in abierta && abierta.id === c.id ? (
+            <ClausulaForma key={`${c.id}:${c.version}`} ministerioId={ministerioId} c={c} recargar={listo} onCerrar={cerrar} />
+          ) : (
+            <div key={c.id} className="row-between clausula-fila">
+              <span>
+                <b>{c.titulo}</b>
+                <span className={va ? 'hint' : 'aviso'}> · {va ? t(VA_TXT[va]) : t('a_vaEnVieja', { x: condicionVieja(t, c.aplica) })}</span>
+              </span>
+              <button type="button" className="link" onClick={() => setAbierta({ id: c.id })}>
+                {t('a_editar')}
+              </button>
+            </div>
+          );
+        })}
       </div>
-      {TEMAS.map((x) => (
-        <div className="tema-contrato" key={x.tema}>
-          <h3>{temaTxt(t, x.tema)}</h3>
-          {x.hechos.map((h) => (
-            <div key={h}>{bloque({ lugar: h, etiqueta: siTxt(t, h) })}</div>
+      <p className="hint">{t('a_fijas', { x: fijas.join(' · ') })}</p>
+      {nueva ? (
+        <ClausulaForma
+          key={nueva.n}
+          ministerioId={ministerioId}
+          c={{ titulo: nueva.ejemplo?.titulo ?? '', texto: nueva.ejemplo?.texto ?? '', aplica: nueva.ejemplo?.aplica ?? ['siempre'] }}
+          deEjemplo={!!nueva.ejemplo}
+          recargar={listo}
+          onCerrar={cerrar}
+        />
+      ) : (
+        <span className="row flexwrap acciones-lugar">
+          <button type="button" className="link" onClick={() => setAbierta({ n })}>
+            + {t('a_agregar')}
+          </button>
+          {ejemplos.map((e) => (
+            <button type="button" className="link" key={e.titulo} onClick={() => setAbierta({ ejemplo: e, n })}>
+              {t('a_usarEjemploX', { x: e.titulo })}
+            </button>
           ))}
-        </div>
-      ))}
-      <div className="tema-contrato">
-        <h3>{t('a_lasPongoYo')}</h3>
-        <p className="hint">{t('a_lasPongoYoSub')}</p>
-        {bloque({ lugar: 'a_mano' })}
-      </div>
+        </span>
+      )}
     </section>
   );
 }
 
-/** Solo título y texto: el lugar donde se escribió ya dice cuándo sale. */
+/** Título, texto y "Va en". Una cláusula de antes conserva su condición hasta que elijas otra. */
 function ClausulaForma({ ministerioId, c, deEjemplo, recargar, onCerrar }: { ministerioId: string; c: Editable; deEjemplo?: boolean; recargar: () => void; onCerrar: () => void }) {
   const { t, api } = useApp();
   const { pedir, ventana } = useConfirmar();
   const [v, setV] = useState(c);
   const [aviso, setAviso] = useState('');
+  const va = vaEnDe(v.aplica);
   const guardar = async () => {
-    const r = await api.guardarClausula(ministerioId, c.id ?? null, c.version ?? null, { titulo: v.titulo.trim(), texto: v.texto, aplica: c.aplica });
+    const r = await api.guardarClausula(ministerioId, c.id ?? null, c.version ?? null, { titulo: v.titulo.trim(), texto: v.texto, aplica: v.aplica });
     if (r.choque) setAviso(t('choque'));
     else if (r.error) setAviso(t('m_noSeGuardo'));
     else recargar();
@@ -339,6 +416,20 @@ function ClausulaForma({ ministerioId, c, deEjemplo, recargar, onCerrar }: { min
       </Field>
       <Field label={t('a_textoClausula')} hint={t('a_variables')}>
         <textarea value={v.texto} onChange={(e) => setV({ ...v, texto: e.target.value })} />
+      </Field>
+      <Field label={t('a_vaEn')} hint={va ? undefined : t('a_vaEnViejaSub')}>
+        <select value={va ?? ''} onChange={(e) => setV({ ...v, aplica: aplicaDe(e.target.value as VaEn) })}>
+          {!va && (
+            <option value="" disabled>
+              {t('a_vaEnVieja', { x: condicionVieja(t, c.aplica) })}
+            </option>
+          )}
+          {VA_EN.map((x) => (
+            <option key={x} value={x}>
+              {t(VA_TXT[x])}
+            </option>
+          ))}
+        </select>
       </Field>
       {aviso && <p className="aviso">{aviso}</p>}
       <div className="row flexwrap">

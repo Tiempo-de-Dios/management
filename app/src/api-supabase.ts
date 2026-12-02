@@ -2,7 +2,7 @@
 // No se puede probar en esta Mac sin un Supabase desplegado: está en la lista de revisión de DESPLIEGUE.md.
 import { createClient } from '@supabase/supabase-js';
 import { camposParaGuardar, comoGuardado, type Api, type CamposBase, type EventoFila, type MinisterioFila, type Respuesta } from './api';
-import { AJUSTES_VACIOS } from './contratacion';
+import { AJUSTES_VACIOS, type QuienPoneRider } from './contratacion';
 
 const URL_SB = import.meta.env.VITE_SUPABASE_URL as string;
 // El cliente se crea al primer uso: en modo demo este archivo se carga pero nunca se usa.
@@ -191,7 +191,7 @@ export const apiSupabase: Api = {
 
   async ajustesContratacion(m) {
     const filas = await ok<never[]>(
-      sb().from('contratacion_ajustes').select('encendida, texto_iva, texto_incluye, url_aviso_privacidad, plan_pagos, parte_ministerio, texto_repertorio, version').eq('ministerio_id', m) as never,
+      sb().from('contratacion_ajustes').select('encendida, texto_iva, texto_incluye, url_aviso_privacidad, plan_pagos, parte_ministerio, texto_repertorio, quien_pone, version').eq('ministerio_id', m) as never,
     );
     return filas[0] ?? AJUSTES_VACIOS;
   },
@@ -200,6 +200,10 @@ export const apiSupabase: Api = {
   guardarTarifa: (m, id, v, t) => rpc('guardar_tarifa', { p_ministerio: m, p_id: id, p_version: v, p: t }),
   async borrarTarifa(id) {
     await rpc('borrar_tarifa', { p_id: id });
+  },
+  async riderQuienPone(e) {
+    const filas = await ok<{ qp: QuienPoneRider | null }[]>(sb().from('evento_rider').select('qp:datos->quienPone').eq('evento_id', e) as never);
+    return filas[0]?.qp ?? null;
   },
   clausulasContrato: (m) => ok(sb().from('clausulas_contrato').select('id, titulo, texto, aplica, version').eq('ministerio_id', m).order('titulo') as never),
   guardarClausula: (m, id, v, c) => rpc('guardar_clausula', { p_ministerio: m, p_id: id, p_version: v, p: c }),

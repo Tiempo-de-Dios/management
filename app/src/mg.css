@@ -88,11 +88,11 @@
 .nota-privada { font-size: 14px; background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; }
 .lista-clausulas { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 6px; font-size: 14px; }
 .clausula-fila { align-items: flex-start; gap: 12px; }
-.tema-contrato { border-top: 1px solid var(--line); padding-top: 10px; display: flex; flex-direction: column; gap: 8px; }
-.tema-contrato h3 { margin: 0; }
-.lugar-clausula { display: grid; grid-template-columns: minmax(140px, 38%) 1fr; gap: 4px 12px; align-items: start; }
-.lugar-clausula > .stack-xs:only-child { grid-column: 1 / -1; }
-@media (max-width: 560px) { .lugar-clausula { grid-template-columns: 1fr; } }
+/* "¿Quién pone qué?": nombre a la izquierda, quién lo pone a la derecha; la nota abajo, a todo lo ancho. */
+.renglon-pone { display: grid; grid-template-columns: minmax(120px, 1fr) auto; gap: 4px 12px; align-items: center; padding: 6px 0; border-top: 1px solid var(--line); }
+.renglon-pone .nota-pone { grid-column: 1 / -1; }
+@media (max-width: 560px) { .renglon-pone { grid-template-columns: 1fr; } }
+.contrato-vivo .hoja-doc { margin-top: 8px; }
 .acciones-lugar { gap: 4px 14px; font-size: 14px; }
 .aviso-suave { color: var(--sol-ink); font-weight: 600; }
 .clausula-estado.no_sale, .clausula-estado.quitada { color: var(--muted); }

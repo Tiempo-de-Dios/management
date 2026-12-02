@@ -9,7 +9,7 @@ import prelude from '../../supabase/local/supabase-local.sql?raw';
 import seed from '../../supabase/seed.sql?raw';
 import seedContratacion from '../../supabase/seed-contratacion.sql?raw';
 import { camposParaGuardar, comoGuardado, type Api, type CamposBase, type Respuesta, type Sesion } from './api';
-import { AJUSTES_VACIOS } from './contratacion';
+import { AJUSTES_VACIOS, type QuienPoneRider } from './contratacion';
 import { CONSULTAS } from './consultas';
 
 const MIGRACIONES = Object.entries(import.meta.glob('../../supabase/migrations/*.sql', { query: '?raw', import: 'default', eager: true }))
@@ -38,6 +38,8 @@ function abrir(): Promise<PGlite> {
       // 0008 no crea tablas: se nota porque hechos_contrato() aún no trae 'un_dia'.
       if (!(await db.query<{ ok: boolean }>(`select 'un_dia' = any(hechos_contrato()) ok`)).rows[0].ok)
         for (const [nombre, sql] of MIGRACIONES) if (nombre.includes('0008_')) await db.exec(sql);
+      if (!(await db.query(`select 1 from information_schema.columns where table_name = 'contratacion_ajustes' and column_name = 'quien_pone'`)).rows.length)
+        for (const [nombre, sql] of MIGRACIONES) if (nombre.includes('0009_')) await db.exec(sql);
     }
     return db;
   })();
@@ -283,6 +285,10 @@ export const apiDemo: Api = {
     await rpc('borrar_tarifa', [id]);
   },
   clausulasContrato: (m) => q(CONSULTAS.clausulas, [m]),
+  async riderQuienPone(e) {
+    const [f] = await q<{ qp: QuienPoneRider | null }>(CONSULTAS.riderQuienPone, [e]);
+    return f?.qp ?? null;
+  },
   guardarClausula: (m, id, v, c) => rpc('guardar_clausula', [m, id, v, c]),
   async borrarClausula(id) {
     await rpc('borrar_clausula', [id]);

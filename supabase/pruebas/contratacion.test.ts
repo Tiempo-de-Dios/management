@@ -386,4 +386,23 @@ describe('el evento y los ajustes', () => {
     expect((await g(['siempre'])).ok).toBe(true);
     expect((await g([])).ok).toBe(true);
   });
+
+  test('0009: "¿Quién pone qué?" guarda lo normal y los renglones propios, y rechaza lo que no es', async () => {
+    const v = (await uno<{ version: number }>('select version from contratacion_ajustes')).version;
+    const g = (quien_pone: unknown) => equipo('guardar_ajustes_contratacion', MIN_A, v, { quien_pone });
+    const no = { error: 'no_valido', motivo: 'quien_pone' };
+    expect(await g({ normal: { pa: 'el lugar' }, extra: [] })).toEqual(no);
+    expect(await g({ normal: {}, extra: [{ id: 'luz', nombre: 'Iluminación' }] })).toEqual(no);
+    expect(await g({ normal: {}, extra: [{ id: 'x_luz', nombre: '  ' }] })).toEqual(no);
+    expect(await g([])).toEqual(no);
+    const bien = { normal: { pa: 'ministerio', comidas: 'organizador', x_luz: 'no_aplica' }, extra: [{ id: 'x_luz', nombre: 'Iluminación' }] };
+    expect((await g(bien)).ok).toBe(true);
+    expect((await uno<{ quien_pone: unknown }>('select quien_pone from contratacion_ajustes')).quien_pone).toEqual(bien);
+  });
+
+  test('0009: la cotización y el contrato aceptan quien_pone con dos listas', async () => {
+    const qp = { organizador: ['Bocinas (PA)'], ministerio: ['Micrófonos'] };
+    expect(await equipo('emitir_documento', CONTESTADA, 'cotizacion', 1, { ...cot(), quien_pone: 'todo' })).toEqual({ error: 'no_valido', motivo: 'quien_pone' });
+    expect((await equipo('emitir_documento', CONTESTADA, 'cotizacion', 1, { ...cot(), quien_pone: qp })).ok).toBe(true);
+  });
 });

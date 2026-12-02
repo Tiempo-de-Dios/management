@@ -6,6 +6,7 @@ import {
   armarContrato,
   armarCotizacion,
   borradorInicial,
+  completarCubre,
   ANEXO,
   CAMBIOS,
   cuandoTexto,
@@ -16,6 +17,7 @@ import {
   modoDe,
   prepararContrato,
   PREGUNTAS,
+  renglonesDe,
   RUBROS,
   sugerir,
   temaDe,
@@ -25,11 +27,13 @@ import {
   type Borrador,
   type ClausulaContrato,
   type Documento as Doc,
+  type QuienPoneRider,
+  type Rubro,
   type Paso,
   type Tarifa,
   type Tema,
 } from './contratacion';
-import { temaTxt } from './AjustesContratacion';
+import { GRUPOS, grupoTxt, nombreRenglon, temaTxt } from './AjustesContratacion';
 import { fechaCorta } from './estado';
 import { Documento } from './Documento';
 import { copiar } from './Evento';
@@ -191,15 +195,16 @@ export function SeccionContratacion({ ministerio, ev, recargarEvento }: { minist
   const { t, api } = useApp();
   const [nueva, setNueva] = useState(false);
   const { datos, error, recargar } = useCarga(async () => {
-    const [ajustes, tarifas, clausulas, lista] = await Promise.all([
+    const [ajustes, tarifas, clausulas, lista, rider] = await Promise.all([
       api.ajustesContratacion(ministerio.id),
       api.tarifas(ministerio.id),
       api.clausulasContrato(ministerio.id),
       api.contrataciones(ministerio.id),
+      api.riderQuienPone(ev.id).catch(() => null), // sin rider, el sonido arranca de lo normal
     ]);
     const fila = lista.find((c) => c.evento_id === ev.id && !c.cerrada_en) ?? lista.find((c) => c.evento_id === ev.id);
     const [det, pagos] = fila ? await Promise.all([api.contratacion(fila.id), api.pagos(fila.id)]) : [null, []];
-    return { ajustes, tarifas, clausulas, det, pagos };
+    return { ajustes, tarifas, clausulas, det, pagos, rider };
   }, [ministerio.id, ev.id, ev.version]);
 
   if (error) return <p className="aviso">{t('error', { m: error })}</p>;
@@ -226,6 +231,7 @@ export function SeccionContratacion({ ministerio, ev, recargarEvento }: { minist
       ajustes={datos.ajustes}
       tarifas={datos.tarifas}
       clausulas={datos.clausulas}
+      rider={datos.rider}
       fila={datos.det.fila}
       documentos={datos.det.documentos}
       pagos={datos.pagos}
@@ -244,6 +250,7 @@ function Trabajo({
   ajustes,
   tarifas,
   clausulas,
+  rider,
   fila,
   documentos,
   pagos,
@@ -254,6 +261,7 @@ function Trabajo({
   ajustes: Ajustes;
   tarifas: Tarifa[];
   clausulas: ClausulaContrato[];
+  rider: QuienPoneRider | null;
   fila: ContratacionFila;
   documentos: Doc[];
   pagos: Pago[];
@@ -261,13 +269,16 @@ function Trabajo({
 }) {
   const { t, lang, api } = useApp();
   const { pedir, ventana } = useConfirmar();
-  const [b, setB] = useState<Borrador>(() => fila.borrador ?? borradorInicial(fila.solicitud, ajustes));
+  const [b, setB] = useState<Borrador>(() =>
+    fila.borrador ? completarCubre(fila.borrador, fila.solicitud, ajustes, rider) : borradorInicial(fila.solicitud, ajustes, rider),
+  );
+  const [notas, setNotas] = useState<string[]>([]); // renglones con la nota abierta
   const [version, setVersion] = useState(fila.version);
   const [cambiado, setCambiado] = useState(false);
   const [aviso, setAviso] = useState('');
   const [choque, setChoque] = useState(false);
   const [llenar, setLlenar] = useState(false);
-  const [vista, setVista] = useState<'' | 'cotizacion' | 'contrato'>('');
+  const [vista, setVista] = useState<'' | 'cotizacion'>('');
   const [totalTxt, setTotalTxt] = useState(b.total != null ? String(b.total / 100) : '');
 
   const poner = (cambios: Partial<Borrador>) => {
@@ -282,7 +293,12 @@ function Trabajo({
   const hechos = hechosDe(ev, listo, ajustes.plan_pagos);
   const estados = estadoClausulas(clausulas, hechos, temasSinDecidir(ev, listo), listo.contrato.apagadas, listo.contrato.a_mano);
   const aplican = estados.filter((x) => x.estado === 'sale').map(({ clausula, razon }) => ({ clausula, razon }));
-  const pendientes = [...new Set(estados.flatMap((x) => x.faltan))];
+  const renglones = renglonesDe(ajustes);
+  // Lo que falta decidir: cada renglón sin marcar, y los temas que piden las cláusulas (la logística ya va en los renglones).
+  const pendientes: { id: string; txt: string }[] = [
+    ...[...new Set(estados.flatMap((x) => x.faltan))].filter((x) => !(RUBROS as readonly string[]).includes(x)).map((x) => ({ id: x, txt: temaTxt(t, x) })),
+    ...renglones.filter((r) => b.cubre[r.id] == null).map((r) => ({ id: r.id, txt: nombreRenglon(t, r) })),
+  ];
   const fijas = [...(ajustes.texto_repertorio.trim() ? ['Repertorio'] : []), CAMBIOS.titulo, ANEXO.titulo];
   const ultimaFirma = documentos.filter((d) => d.tipo === 'contrato' && d.firma).at(-1);
   const apagar = (id: string) => poner({ contrato: { ...b.contrato, apagadas: [...b.contrato.apagadas, id], a_mano: b.contrato.a_mano.filter((x) => x !== id) } });
@@ -300,12 +316,13 @@ function Trabajo({
     const agrega = estados.filter((x) => x.estado === 'sale' && toca(x) && !b.contrato.a_mano.includes(x.clausula.id)).map((x) => x.clausula.titulo);
     return agrega.length ? <span className="hint">{t('k_agrega', { x: agrega.join(', ') })}</span> : null;
   };
-  const ir = (x: Tema) => document.getElementById(`tema-${x}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  const ir = (x: string) => document.getElementById(`tema-${x}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
   const base: Base = { ministerio: ministerio.nombre, clienteNombre: fila.cliente_nombre, solicitud: fila.solicitud, evento: ev, ajustes, borrador: listo };
   const vivos = documentos.filter((d) => !d.reemplazado);
   const aceptada = vivos.find((d) => d.tipo === 'cotizacion' && d.aceptado_en);
   const cotizacion = armarCotizacion(base);
   const contrato = aceptada ? armarContrato(base, aceptada.contenido, aplican) : null;
+  const contratoVivo = contrato ?? armarContrato(base, cotizacion, aplican); // se arma a la vista mientras llenas
   const siguiente = (tipo: Doc['tipo']) => Math.max(0, ...documentos.filter((d) => d.tipo === tipo).map((d) => d.numero)) + 1;
   const tarifa = tarifas.find((x) => x.id === b.tarifa_id);
   const sug = tarifa && b.personas ? sugerir(tarifa, b.personas, ajustes.parte_ministerio, b) : null;
@@ -329,7 +346,7 @@ function Trabajo({
   const mandar = async (tipo: Doc['tipo']) => {
     setAviso('');
     if (tipo === 'contrato' && pendientes.length) {
-      const x = pendientes.map((p) => temaTxt(t, p).toLowerCase()).join(', ');
+      const x = pendientes.map((p) => p.txt.toLowerCase()).join(', ');
       if (!(await pedir(t('k_faltaMandar', { x }), { si: t('k_mandarAsi') }))) return;
     }
     if (!(await guardarBorrador())) return;
@@ -418,38 +435,62 @@ function Trabajo({
 
       {fila.contestada_en && !cerrada && (
         <>
-          {/* Lo que define el contrato: de aquí salen los hechos de las cláusulas */}
-          <h3>{t('k_defineContrato')}</h3>
-          <p className="hint">{t('k_defineContratoSub')}</p>
-          <div className="grid2">
-            <div className="field" id="tema-misa">
-              <span>{t('p_misa')}</span>
-              <Seg label={t('p_misa')} value={b.misa == null ? undefined : b.misa ? 'si' : 'no'} onChange={(v) => poner({ misa: v === 'si' })} options={[{ v: 'si', label: t('p_si') }, { v: 'no', label: t('p_no') }]} />
-              {efecto('misa')}
-            </div>
-            <div className="field" id="tema-sonido">
-              <span>{t('k_sonido')}</span>
-              <Seg label={t('k_sonido')} value={b.sonido ?? undefined} onChange={(v) => poner({ sonido: v })} options={[{ v: 'lugar', label: t('k_delLugar') }, { v: 'ministerio', label: t('k_delMinisterio') }]} />
-              {b.sonido == null && fila.solicitud.sonido_lugar === 'no' && <span className="hint">{t('k_clienteSinSonido')}</span>}
-              {efecto('sonido')}
-            </div>
+          {/* ¿Quién pone qué? De aquí salen la tabla del documento y las cláusulas de misa */}
+          <h3>{t('qp_titulo')}</h3>
+          <p className="hint">{t('qp_sub')}</p>
+          <div className="field" id="tema-misa">
+            <span>{t('p_misa')}</span>
+            <Seg label={t('p_misa')} value={b.misa == null ? undefined : b.misa ? 'si' : 'no'} onChange={(v) => poner({ misa: v === 'si' })} options={[{ v: 'si', label: t('p_si') }, { v: 'no', label: t('p_no') }]} />
+            {efecto('misa')}
           </div>
-          {RUBROS.map((r) => (
-            <div className="field" key={r} id={`tema-${r}`}>
-              <span>{t(`rubro_${r}`)}</span>
-              <Seg
-                label={t(`rubro_${r}`)}
-                value={b.cubre[r] ?? undefined}
-                onChange={(v) => poner({ cubre: { ...b.cubre, [r]: v } })}
-                options={[
-                  { v: 'organizador', label: t('p_organizador') },
-                  { v: 'ministerio', label: t('p_ministerio') },
-                  ...(r === 'vuelos' ? [{ v: 'no_aplica' as const, label: t('k_noAplica') }] : []),
-                ]}
-              />
-              {efecto(r)}
-            </div>
-          ))}
+          {GRUPOS.map((g) => {
+            const rs = renglones.filter((r) => r.grupo === g);
+            if (!rs.length) return null;
+            return (
+              <div className="stack-xs" key={g}>
+                <h4>{grupoTxt(t, g)}</h4>
+                {g === 'sonido' && rider && Object.keys(rider).length > 0 && <span className="hint">{t('qp_delRider')}</span>}
+                {rs.map((r) => {
+                  const nombre = nombreRenglon(t, r);
+                  const nota = b.notas_pone?.[r.id];
+                  const conNota = nota != null || notas.includes(r.id);
+                  return (
+                    <div className="renglon-pone" key={r.id} id={`tema-${r.id}`}>
+                      <span>
+                        {nombre}{' '}
+                        {!conNota && (
+                          <button type="button" className="link" onClick={() => setNotas([...notas, r.id])}>
+                            {t('qp_agregarNota')}
+                          </button>
+                        )}
+                      </span>
+                      <Seg
+                        label={nombre}
+                        value={b.cubre[r.id] ?? undefined}
+                        onChange={(v) => poner({ cubre: { ...b.cubre, [r.id]: v } })}
+                        options={[
+                          { v: 'ministerio', label: t('qp_nosotros') },
+                          { v: 'organizador', label: t('qp_organizador') },
+                          { v: 'no_aplica', label: t('k_noAplica') },
+                        ]}
+                      />
+                      {conNota && (
+                        <input
+                          className="nota-pone"
+                          value={nota ?? ''}
+                          maxLength={200}
+                          placeholder={t('qp_notaEj')}
+                          aria-label={t('qp_nota', { x: nombre })}
+                          onChange={(e) => poner({ notas_pone: { ...b.notas_pone, [r.id]: e.target.value } })}
+                        />
+                      )}
+                      {(RUBROS as readonly string[]).includes(r.id) && <span className="nota-pone">{efecto(r.id as Rubro)}</span>}
+                    </div>
+                  );
+                })}
+              </div>
+            );
+          })}
 
           {/* Cotización */}
           <h3>{t('k_cotizacion')}</h3>
@@ -594,11 +635,11 @@ function Trabajo({
             <div className="aviso row flexwrap">
               <span>{t('k_faltaDecidir')}</span>
               {pendientes.map((x) =>
-                x === 'dias' ? (
-                  <b key={x}>{temaTxt(t, x)}</b>
+                x.id === 'dias' ? (
+                  <b key={x.id}>{x.txt}</b>
                 ) : (
-                  <button type="button" className="link" key={x} onClick={() => ir(x)}>
-                    {temaTxt(t, x)}
+                  <button type="button" className="link" key={x.id} onClick={() => ir(x.id)}>
+                    {x.txt}
                   </button>
                 ),
               )}
@@ -643,16 +684,14 @@ function Trabajo({
             </details>
           )}
           <p className="hint">{t('a_fijas', { x: fijas.join(' · ') })}</p>
-          <div className="row flexwrap">
-            <button type="button" className={ultimaFirma ? 'btn ghost' : 'btn'} disabled={!contrato} onClick={() => mandar('contrato')}>
-              {t('k_mandarContrato')}
-            </button>
-            <button type="button" className="btn ghost" disabled={!contrato} onClick={() => setVista(vista === 'contrato' ? '' : 'contrato')}>
-              {t('k_vistaPrevia')}
-            </button>
-          </div>
+          <details className="avanzado contrato-vivo" open>
+            <summary>{t('k_asiVa')}</summary>
+            <Documento doc={{ tipo: 'contrato', numero: siguiente('contrato'), huella: '', contenido: contratoVivo, firma: null }} marca={marca} />
+          </details>
+          <button type="button" className={ultimaFirma ? 'btn ghost alinear-izq' : 'btn alinear-izq'} disabled={!contrato} onClick={() => mandar('contrato')}>
+            {t('k_mandarContrato')}
+          </button>
           {!contrato && <span className="hint">{t('k_contratoEspera')}</span>}
-          {vista === 'contrato' && contrato && <Documento doc={{ tipo: 'contrato', numero: siguiente('contrato'), huella: '', contenido: contrato, firma: null }} marca={marca} />}
         </>
       )}
 

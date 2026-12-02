@@ -25,6 +25,7 @@ Aplica las migraciones **en orden**, desde `supabase/migrations/`, con `supabase
 | `0006_contratacion.sql` | Contratación, bloque 1: solicitud, cotización, contrato y firma |
 | `0007_contratacion_despues.sql` | Contratación, bloque 2: pagos, cerrar, borrar datos del cliente, "Datos de hoy" |
 | `0008_clausulas_por_tema.sql` | Cláusulas por tema: el otro lado de cada pregunta y rechazo de lo que nunca sale |
+| `0009_quien_pone.sql` | ¿Quién pone qué?: tabla de lo normal en ajustes y `quien_pone` en los documentos |
 
 **No cargues** `seed.sql` ni `seed-contratacion.sql`: son datos de prueba.
 

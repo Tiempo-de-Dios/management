@@ -9,9 +9,11 @@ import {
   clausulasQueAplican,
   cuotas,
   estadoClausulas,
+  aplicaDe,
+  completarCubre,
   modoDe,
-  nuncaSale,
   ordenarClausulas,
+  vaEnDe,
   temasSinDecidir,
   HECHOS,
   hechosDe,
@@ -67,20 +69,22 @@ describe('precio', () => {
 });
 
 describe('hechos y cláusulas', () => {
-  test('borradorInicial copia lo que contestó el cliente y deja sin marcar el "no sé" y los vuelos', () => {
+  test('borradorInicial copia lo que contestó el cliente y deja sin marcar el "no sé", el sonido y los vuelos', () => {
     const b = nuevo();
     expect(b.misa).toBe(true);
-    expect(b.sonido).toBeNull();
-    expect(b.cubre).toEqual({ comidas: 'organizador', hospedaje: null, transporte: 'ministerio', vuelos: null });
+    expect(b.cubre).toEqual({
+      pa: null, consola: null, microfonos: null, cajas: null, backline: null,
+      comidas: 'organizador', hospedaje: null, transporte: 'ministerio', vuelos: null,
+    });
     expect(b.incluye).toBe('Música en vivo');
   });
 
   test('cuenta lo que marcó el equipo, no lo que contestó el cliente', () => {
     const b = nuevo();
-    const sonido = cl('sonido', ['sonido_lugar']);
-    expect(clausulasQueAplican([sonido], hechosDe(UN_DIA, b), [], [])).toEqual([]);
-    const marcado = { ...b, sonido: 'lugar' as const };
-    expect(clausulasQueAplican([sonido], hechosDe(UN_DIA, marcado), [], [])[0].razon).toBe('aparece porque el sonido es del lugar');
+    const hosp = cl('hosp', ['hospedaje_organizador']);
+    expect(clausulasQueAplican([hosp], hechosDe(UN_DIA, b), [], [])).toEqual([]);
+    const marcado: Borrador = { ...b, cubre: { ...b.cubre, hospedaje: 'organizador' } };
+    expect(clausulasQueAplican([hosp], hechosDe(UN_DIA, marcado), [], [])[0].razon).toBe('aparece porque el organizador cubre el hospedaje');
   });
 
   test('una boda sin misa no saca la cláusula de repertorio', () => {
@@ -112,9 +116,24 @@ describe('hechos y cláusulas', () => {
     expect(h.some((x) => x.startsWith('vuelos'))).toBe(false);
   });
 
-  test('"el lugar no tiene sonido" queda por decidir', () => {
-    expect(borradorInicial({ sonido_lugar: 'no' }, ajustes).sonido).toBeNull();
-    expect(borradorInicial({ sonido_lugar: 'si' }, ajustes).sonido).toBe('lugar');
+  test('el sonido se llena con el rider del evento; "el lugar no tiene sonido" no decide nada', () => {
+    const b = borradorInicial({ sonido_lugar: 'no' }, ajustes, { pa: 'lugar', microfonos: 'ministerio' });
+    expect(b.cubre).toMatchObject({ pa: 'organizador', microfonos: 'ministerio', consola: null, cajas: null, backline: null });
+  });
+
+  test('lo normal del ministerio llena lo que no dicen el rider ni el cliente, también los renglones propios', () => {
+    const a = {
+      ...ajustes,
+      quien_pone: { normal: { pa: 'ministerio', comidas: 'ministerio', backline: 'no_aplica', x_luz: 'organizador' } as const, extra: [{ id: 'x_luz', nombre: 'Iluminación' }] },
+    };
+    const b = borradorInicial(solicitud, a, { pa: 'lugar' });
+    expect(b.cubre).toMatchObject({ pa: 'organizador', comidas: 'organizador', backline: 'no_aplica', x_luz: 'organizador', consola: null });
+  });
+
+  test('al abrir un borrador ya guardado solo se llenan los renglones que no tiene', () => {
+    const viejo: Borrador = { ...nuevo(), cubre: { comidas: 'organizador', hospedaje: null, transporte: null, vuelos: null } };
+    const b = completarCubre(viejo, solicitud, ajustes, { pa: 'lugar' });
+    expect(b.cubre).toMatchObject({ hospedaje: null, transporte: null, pa: 'organizador', consola: null });
   });
 
   test('hay anticipo con el plan del ministerio aunque todavía no haya total', () => {
@@ -123,7 +142,7 @@ describe('hechos y cláusulas', () => {
   });
 
   test('estados: sale, quitada, no sale (con el porqué), falta decidir y a mano', () => {
-    const b: Borrador = { ...nuevo(), cubre: { ...nuevo().cubre, hospedaje: 'ministerio' } }; // sonido y vuelos sin decidir
+    const b: Borrador = { ...nuevo(), cubre: { ...nuevo().cubre, hospedaje: 'ministerio' } }; // vuelos sin decidir
     const h = hechosDe(UN_DIA, b);
     const est = estadoClausulas(
       [cl('rep', ['misa']), cl('hosp', ['hospedaje_organizador']), cl('son', ['sonido_lugar']), cl('dos', ['sin_misa', 'sonido_lugar']), cl('fm', ['siempre']), cl('mano', []), cl('q', ['misa'])],
@@ -135,8 +154,8 @@ describe('hechos y cláusulas', () => {
     const de = (id: string) => est.find((x) => x.clausula.id === id)!;
     expect(de('rep')).toMatchObject({ estado: 'sale', razon: 'aparece porque hay misa' });
     expect(de('hosp')).toMatchObject({ estado: 'no_sale', razon: 'no sale porque el ministerio cubre el hospedaje' });
-    expect(de('son')).toMatchObject({ estado: 'falta', faltan: ['sonido'] });
-    expect(de('dos').estado).toBe('no_sale'); // ya falló la misa: aunque falte el sonido, no saldría
+    expect(de('son')).toMatchObject({ estado: 'no_sale', razon: 'no sale: el sonido ya va en "Quién pone qué"' }); // una de antes
+    expect(de('dos').estado).toBe('no_sale');
     expect(de('fm').estado).toBe('sale');
     expect(de('mano')).toMatchObject({ estado: 'no_sale', razon: 'la pones tú en cada contrato' });
     expect(de('q').estado).toBe('quitada');
@@ -147,12 +166,17 @@ describe('hechos y cláusulas', () => {
     expect(orden.map((c) => c.id)).toEqual(['misa', 'hosp', 'pago', 'b-siempre', 'z-siempre', 'mano']);
   });
 
-  test('modo y "nunca sale"', () => {
+  test('modo y "Va en"', () => {
     expect(modoDe(['siempre'])).toBe('siempre');
     expect(modoDe([])).toBe('a_mano');
     expect(modoDe(['siempre', 'misa'])).toBe('cuando');
-    expect(nuncaSale(['sonido_lugar', 'sonido_ministerio'])).toBe(true);
-    expect(nuncaSale(['misa', 'varios_dias'])).toBe(false);
+    expect(vaEnDe(['siempre'])).toBe('siempre');
+    expect(vaEnDe([])).toBe('a_mano');
+    expect(vaEnDe(['anticipo'])).toBe('anticipo');
+    expect(vaEnDe(['hospedaje_organizador'])).toBeNull(); // una de antes: conserva su condición
+    expect(vaEnDe(['misa', 'varios_dias'])).toBeNull();
+    expect(aplicaDe('a_mano')).toEqual([]);
+    expect(aplicaDe('donativo')).toEqual(['donativo']);
   });
 
   test('llenar deja intactas las variables que no conoce', () => {
@@ -175,7 +199,7 @@ describe('documentos', () => {
     expect(texto).not.toContain('680000');
     expect(texto).not.toContain('6,800');
     expect(texto).not.toContain('Concierto de un día');
-    expect(Object.keys(c).sort()).toEqual(['cubre_cliente', 'evento', 'incluye', 'notas', 'partes', 'total']);
+    expect(Object.keys(c).sort()).toEqual(['evento', 'incluye', 'notas', 'partes', 'quien_pone', 'total']);
     expect(lineasDe(c).find((l) => l.texto === 'Total')?.valor).toBe('$74,800.00 MXN');
   });
 
@@ -203,12 +227,26 @@ describe('documentos', () => {
   });
 });
 
-describe('lo que dice el contrato', () => {
-  test('cada cláusula vive bajo la respuesta que la activa', async () => {
-    const { lugarDe } = await import('./contratacion');
-    expect(lugarDe(['siempre'])).toBe('siempre');
-    expect(lugarDe([])).toBe('a_mano');
-    expect(lugarDe(['hospedaje_organizador'])).toBe('hospedaje_organizador');
-    expect(lugarDe(['varios_dias', 'misa'])).toBe('misa'); // vieja con dos: bajo la primera por tema
+describe('quién pone qué', () => {
+  test('el documento dice qué pone cada lado, con sus notas; "no aplica" y "sin decidir" no salen', () => {
+    const b: Borrador = {
+      ...nuevo(),
+      total: 100,
+      cubre: { ...nuevo().cubre, pa: 'organizador', consola: 'organizador', microfonos: 'ministerio', backline: 'ministerio', vuelos: 'no_aplica' },
+      notas_pone: { backline: 'el organizador pone las bases de teclado', consola: '  ' },
+    };
+    const c = armarCotizacion(base(b));
+    expect(c.quien_pone).toEqual({
+      organizador: ['Bocinas (PA)', 'Consola', 'Comidas'],
+      ministerio: ['Micrófonos', 'Backline (el organizador pone las bases de teclado)', 'Transporte'],
+    });
+    const textos = lineasDe(c).map((l) => l.texto);
+    expect(textos).toContain('Pone el organizador: Bocinas (PA), Consola, Comidas.');
+    expect(textos.some((x) => x.includes('Vuelos') || x.includes('Cajas'))).toBe(false);
+  });
+
+  test('un documento de antes (con cubre_cliente) se sigue leyendo igual', () => {
+    const c = { ...armarCotizacion(base(nuevo())), quien_pone: undefined, cubre_cliente: ['comidas' as const] };
+    expect(lineasDe(c).map((l) => l.texto)).toContain('El cliente cubre: comidas.');
   });
 });

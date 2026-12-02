@@ -1,6 +1,6 @@
 // Lo que las pantallas le piden al servidor. Dos formas: Supabase (api-supabase.ts) o demo en este navegador (api-demo.ts).
 // Las pantallas solo conocen esta interfaz.
-import type { Ajustes, Borrador, ClausulaContrato, Contenido, Documento, Firma, Paso, Solicitud, Tarifa, TipoDocumento } from './contratacion';
+import type { Ajustes, Borrador, ClausulaContrato, QuienPoneRider, Contenido, Documento, Firma, Paso, Solicitud, Tarifa, TipoDocumento } from './contratacion';
 
 export type Rol = 'lider' | 'coordinador';
 export type EstadoEvento = 'tentativo' | 'confirmado' | 'cancelado';
@@ -244,6 +244,8 @@ export interface Api {
   clausulasContrato(m: string): Promise<ClausulaContrato[]>;
   guardarClausula(m: string, id: string | null, version: number | null, c: Pick<ClausulaContrato, 'titulo' | 'texto' | 'aplica'>): Promise<Respuesta>;
   borrarClausula(id: string): Promise<void>;
+  /** Del rider del evento, solo quién pone cada parte del sonido. null: el evento no tiene rider. */
+  riderQuienPone(eventoId: string): Promise<QuienPoneRider | null>;
   // Contratación: el trabajo del equipo
   contrataciones(m: string): Promise<ContratacionFila[]>;
   contratacion(id: string): Promise<{ fila: ContratacionFila; documentos: Documento[] } | null>;

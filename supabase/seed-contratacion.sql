@@ -12,8 +12,8 @@ insert into tarifas (id, ministerio_id, nombre, filas) values
    '[{"personas": 8, "por_persona": 800000}, {"personas": 10, "por_persona": 680000}, {"personas": 13, "por_persona": 500000}]');
 
 insert into clausulas_contrato (id, ministerio_id, titulo, texto, aplica) values
-  ('c2000000-0000-0000-0000-000000000001', 'aaaaaaaa-0000-0000-0000-000000000000', 'Hospedaje',
-   '{cliente} cubre el hospedaje del equipo del ministerio para el evento del {fecha} en {lugar}.', '{hospedaje_organizador}'),
+  ('c2000000-0000-0000-0000-000000000001', 'aaaaaaaa-0000-0000-0000-000000000000', 'Cancelación del ministerio',
+   'Si el ministerio cancela, devuelve todo lo recibido.', '{siempre}'),
   ('c2000000-0000-0000-0000-000000000002', 'aaaaaaaa-0000-0000-0000-000000000000', 'Repertorio de la misa',
    'El repertorio de la misa se acuerda con quien preside, respetando la liturgia.', '{misa}');
 

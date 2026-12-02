@@ -1,7 +1,7 @@
 # Management, etapa 2: contratación (link del cliente, cotización y contrato)
 
 *   **Autor:** Memo Vargas
-*   **Estado:** Revisado. Los pasos 5 a 9 de la revisión Goldfish se aplicaron con la aprobación de Memo (2026-11-28 a 2026-12-02); ver [revision/contratacion/](../../revision/contratacion/). **Bloques 1 y 2 construidos el 2026-12-02** (pruebas pasando y recorrido completo probado en el modo demo). **Cláusulas por tema** (migración 0008) construidas el mismo día.
+*   **Estado:** Revisado. Los pasos 5 a 9 de la revisión Goldfish se aplicaron con la aprobación de Memo (2026-11-28 a 2026-12-02); ver [revision/contratacion/](../../revision/contratacion/). **Bloques 1 y 2 construidos el 2026-12-02** (pruebas pasando y recorrido completo probado en el modo demo). **Cláusulas por tema** (migración 0008) construidas el mismo día; luego **¿Quién pone qué?** (migración 0009).
 *   **Fecha:** 2026-11-28
 *   **De dónde salen las decisiones:** del [brief de la contratación](../../concepts_brief_contratacion.md), sección "Decisiones de Memo", y de lo que Memo aprobó en la revisión. Lo que diga "propuesta de Claudio" todavía no lo aprueba Memo.
 *   **Se apoya en:** el diseño de la etapa 1, [organizacion-ministerio.md](organizacion-ministerio.md), que ya está construido.
@@ -1252,6 +1252,19 @@ Memo: "se me sigue haciendo muy complicado el tema de las cláusulas". Reemplaza
 *   **Ajustes › "Lo que dice el contrato":** ya no hay condiciones que armar. La página se lee como el contrato: "En todos los contratos", luego cada tema con sus dos respuestas ("Si hay misa", "Si no hay misa", "Si el organizador cubre el hospedaje"…) y al final "Las pongo yo en cada contrato". Cada cláusula se escribe debajo de la respuesta que la activa: **dónde la escribes es cuándo sale**. Editar es solo título y texto. Los ejemplos aparecen en su lugar ("+ Ejemplo: Hospedaje").
 *   **Se guarda igual:** `aplica` = `{siempre}`, `{<hecho>}` o `{}` (`lugarDe` en `contratacion.ts`). Una cláusula vieja con dos condiciones se muestra bajo la primera por tema, con "también pide: …", y sigue funcionando. Crear cláusulas con dos condiciones pasa a la siguiente etapa.
 *   **En el evento:** debajo de cada respuesta se lee "Agrega al contrato: …" o "Sin decidir. De esto depende: …". "El contrato lleva" lista lo que sale (con Quitar / Volver a automático) y las de "las pongo yo" como casillas. Las que no van quedan plegadas en "No van en este contrato (n)", con su porqué y "Ponerla".
+
+### ¿Quién pone qué? (2026-12-02, migración 0009)
+
+Memo: "como en Riders, existe una versión donde el ministerio lleva una parte y el proveedor/contratista lleva otra parte del audio/backline… debe de haber una forma más pedagógica… que le sirva a cualquier ministerio". Aprobado con "Sí, lo recomendado". Reemplaza la pantalla de la sección anterior.
+
+*   **Una sola tabla, como en Riders.** Renglones: las cinco partes del sonido de Riders (Bocinas (PA), Consola, Micrófonos, Cajas directas, Backline), la logística (Comidas, Hospedaje, Transporte, Vuelos) y los que cada ministerio agregue (iluminación, pantalla de letras…). Cada renglón: Nosotros / Organizador / No aplica, con una nota opcional ("el organizador pone las bases de teclado").
+*   **Ajustes › "¿Quién pone qué? (lo normal)":** lo que normalmente pone el ministerio; "Depende" = cada evento lo decide. Se guarda en `contratacion_ajustes.quien_pone` = `{ normal: {renglón: quién}, extra: [{id: 'x_…', nombre}] }` (validado por `quien_pone_valido`).
+*   **En el evento, de dónde arranca cada renglón** (`completarCubre` en `contratacion.ts`): el sonido, del rider del evento (`evento_rider.datos.quienPone`: "lugar" → Organizador; **solo se lee, Riders no se toca**); la logística, de lo que contestó el cliente; y si no, de lo normal del ministerio. Lo que el borrador ya tiene no se toca. Todo se puede cambiar.
+*   **El documento lo imprime solo:** `quien_pone = { organizador: [...], ministerio: [...] }` en la cotización y el contrato ("Pone el organizador: …" / "Pone el ministerio: …", con la nota entre paréntesis). "No aplica" y lo sin decidir no salen. Los documentos de antes (`cubre_cliente`) se siguen leyendo igual.
+*   **Las cláusulas vuelven a ser solo texto.** Ajustes › "Texto del contrato" es una lista; cada cláusula tiene una línea **"Va en"**: todos los contratos / solo si hay misa / solo si hay anticipo / solo si es donativo / solo si la marco. Se guarda igual que antes (`aplica` = `{siempre}`, `{misa}`, `{anticipo}`, `{donativo}` o `{}`). Una cláusula de antes con otra condición (hospedaje, sonido, días…) se muestra "Como estaba: …", sigue funcionando y se cambia al elegir su "Va en". Las de sonido dejan de salir (el sonido va por partes en la tabla). Los ejemplos de Hospedaje, Comidas y Sonido del lugar se quitaron: ya los dice la tabla.
+*   **El contrato se arma a la vista:** "Así va quedando el contrato" (abierto) se rehace con cada cambio de la tabla, el precio y las cláusulas. Va debajo de las cláusulas y no a un lado, porque la sección vive en la columna izquierda del evento, que es angosta.
+*   **"Falta decidir"** incluye cada renglón sin marcar; mandar el contrato con pendientes pide confirmación.
+*   **Siguiente etapa:** el Asistente para llenar "lo normal" la primera vez, y el mismo modelo en Riders.
 
 ### Entrega y documentos
 

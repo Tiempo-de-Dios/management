@@ -19,8 +19,10 @@ export const CONSULTAS = {
                where i.evento_id = $1 order by h.id desc`,
   cuentas: `select user_id, rol, correo from cuentas_ministerio where ministerio_id = $1 order by rol desc, correo`,
   // Contratación
-  ajustes: `select encendida, texto_iva, texto_incluye, url_aviso_privacidad, plan_pagos, parte_ministerio, texto_repertorio, version
+  ajustes: `select encendida, texto_iva, texto_incluye, url_aviso_privacidad, plan_pagos, parte_ministerio, texto_repertorio, quien_pone, version
               from contratacion_ajustes where ministerio_id = $1`,
+  // Solo lee del rider quién pone el sonido (Riders no se toca).
+  riderQuienPone: `select datos->'quienPone' qp from evento_rider where evento_id = $1`,
   tarifas: `select id, nombre, filas, version from tarifas where ministerio_id = $1 order by nombre`,
   clausulas: `select id, titulo, texto, aplica, version from clausulas_contrato where ministerio_id = $1 order by titulo`,
   contrataciones: `select c.id, c.evento_id, c.cliente_nombre, c.cliente_contacto, c.solicitud, c.intenciones, c.acepta_intenciones,

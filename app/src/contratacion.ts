@@ -15,7 +15,15 @@ export type CuotaContrato = Cuota & { monto: Centavos };
 
 export const RUBROS = ['comidas', 'hospedaje', 'transporte', 'vuelos'] as const;
 export type Rubro = (typeof RUBROS)[number];
-export type Quien = 'organizador' | 'ministerio' | 'no_aplica' | null; // 'no_aplica' solo en vuelos
+export type Quien = 'organizador' | 'ministerio' | 'no_aplica' | null;
+/** "¿Quién pone qué?": las cinco partes del sonido de Riders (Categoria en app-riders/model.ts), la logística y los renglones propios. */
+export const SONIDO = ['pa', 'consola', 'microfonos', 'cajas', 'backline'] as const;
+export type ParteSonido = (typeof SONIDO)[number];
+/** Lo que dice el rider del evento (solo se lee). */
+export type QuienPoneRider = Partial<Record<ParteSonido, 'ministerio' | 'lugar'>>;
+export type RenglonPropio = { id: string; nombre: string };
+/** Lo normal del ministerio: sin llave = depende del evento. */
+export type QuienPoneAjustes = { normal: Partial<Record<string, Exclude<Quien, null>>>; extra: RenglonPropio[] };
 export type Responde = 'si' | 'no' | 'no_se';
 
 /** Lo que contesta el cliente: todo texto, máximo 20 campos. Las intenciones van aparte. */
@@ -35,8 +43,9 @@ export type Borrador = {
   motivo: string;
   donativo: Donativo | null;
   misa: boolean | null;
-  sonido: 'lugar' | 'ministerio' | null;
-  cubre: Record<Rubro, Quien>;
+  /** Un valor por renglón de "¿Quién pone qué?" (sonido, logística y propios). Sin llave: se llena al abrir. */
+  cubre: Partial<Record<string, Quien>>;
+  notas_pone?: Partial<Record<string, string>>;
   viaticos: Partial<Record<Rubro, Centavos>>;
   incluye: string;
   contrato: { cuotas: CuotaContrato[]; apagadas: string[]; a_mano: string[] };
@@ -47,7 +56,8 @@ export type Contenido = {
   partes: { ministerio: string; cliente: string; en_nombre_de: string };
   evento: { nombre: string; fecha: string; fecha_fin: string | null; lugar: string };
   incluye: string;
-  cubre_cliente: Rubro[];
+  cubre_cliente?: Rubro[]; // documentos de antes de 0009
+  quien_pone?: { organizador: string[]; ministerio: string[] };
   total?: Centavos;
   donativo?: Donativo;
   notas: string;
@@ -79,6 +89,7 @@ export type Ajustes = {
   plan_pagos: Cuota[];
   parte_ministerio: boolean;
   texto_repertorio: string;
+  quien_pone: QuienPoneAjustes;
   version: number | null; // null: el ministerio todavía no los guarda
 };
 export const AJUSTES_VACIOS: Ajustes = {
@@ -89,6 +100,7 @@ export const AJUSTES_VACIOS: Ajustes = {
   plan_pagos: [{ porcentaje: 100, cuando: 'dia_evento' }],
   parte_ministerio: false,
   texto_repertorio: '',
+  quien_pone: { normal: {}, extra: [] },
   version: null,
 };
 export type FilaTarifa = { personas: number; por_persona: Centavos };
@@ -172,20 +184,14 @@ const TEMA_TXT: Record<Tema, string> = {
 export type ModoClausula = 'siempre' | 'cuando' | 'a_mano';
 export const condicionesDe = (aplica: Hecho[]) => aplica.filter((x) => x !== 'siempre');
 export const modoDe = (aplica: Hecho[]): ModoClausula => (condicionesDe(aplica).length ? 'cuando' : aplica.includes('siempre') ? 'siempre' : 'a_mano');
-/** Dos respuestas del mismo tema (por ejemplo, sonido del lugar y del ministerio): nunca se cumplen a la vez. */
-export const nuncaSale = (aplica: Hecho[]) => {
-  const temas = condicionesDe(aplica).map(temaDe);
-  return new Set(temas).size < temas.length;
-};
-
 const indiceTema = (h: Hecho) => TEMAS.findIndex((x) => x.tema === temaDe(h));
-/** Dónde vive una cláusula en "Lo que dice el contrato": en todos ('siempre'), bajo una respuesta, o entre las que pone el equipo.
- *  Una vieja con dos condiciones vive bajo la primera por tema (y sigue pidiendo las dos). */
-export const lugarDe = (aplica: Hecho[]): Hecho | 'a_mano' => {
-  const m = modoDe(aplica);
-  if (m !== 'cuando') return m === 'siempre' ? 'siempre' : 'a_mano';
-  return [...condicionesDe(aplica)].sort((a, b) => indiceTema(a) - indiceTema(b))[0];
-};
+
+/** "Va en": cuándo sale una cláusula. Una vieja con otra condición (hospedaje, sonido, días…) no tiene "Va en" y sigue igual. */
+export const VA_EN = ['siempre', 'misa', 'anticipo', 'donativo', 'a_mano'] as const;
+export type VaEn = (typeof VA_EN)[number];
+export const vaEnDe = (aplica: Hecho[]): VaEn | null =>
+  aplica.length === 0 ? 'a_mano' : aplica.length === 1 && (VA_EN as readonly string[]).includes(aplica[0]) ? (aplica[0] as VaEn) : null;
+export const aplicaDe = (v: VaEn): Hecho[] => (v === 'a_mano' ? [] : [v]);
 
 type EventoFechas = { fecha: string | null; fecha_fin: string | null };
 
@@ -194,7 +200,6 @@ type EventoFechas = { fecha: string | null; fecha_fin: string | null };
 export function hechosDe(evento: EventoFechas, b: Borrador, plan: Cuota[] = []): Hecho[] {
   const h: Hecho[] = ['siempre'];
   if (b.misa != null) h.push(b.misa ? 'misa' : 'sin_misa');
-  if (b.sonido) h.push(`sonido_${b.sonido}`);
   for (const r of RUBROS) {
     const q = b.cubre[r];
     if (q === 'organizador' || q === 'ministerio') h.push(`${r}_${q}`);
@@ -206,10 +211,11 @@ export function hechosDe(evento: EventoFechas, b: Borrador, plan: Cuota[] = []):
   return h;
 }
 
-/** Los temas que el equipo todavía no decide. El pago siempre está decidido; los días, cuando el evento tiene fecha. */
+/** Los temas que el equipo todavía no decide. El pago siempre está decidido; los días, cuando el evento tiene fecha.
+ *  El sonido ya no se pregunta como tema (va por partes en "¿Quién pone qué?"). */
 export const temasSinDecidir = (evento: EventoFechas, b: Borrador): Tema[] =>
   TEMAS.map((x) => x.tema).filter((t) =>
-    t === 'misa' ? b.misa == null : t === 'sonido' ? b.sonido == null : t === 'pago' ? false : t === 'dias' ? !evento.fecha : b.cubre[t] == null,
+    t === 'misa' ? b.misa == null : t === 'sonido' || t === 'pago' ? false : t === 'dias' ? !evento.fecha : b.cubre[t] == null,
   );
 
 /** Orden del contrato: por tema (el primero de sus condiciones), luego las de siempre, luego las de a mano; dentro, por título. */
@@ -239,7 +245,8 @@ export function estadoClausulas(clausulas: ClausulaContrato[], hechos: Hecho[], 
     if (decidida) {
       const tema = TEMAS.find((x) => x.tema === temaDe(decidida))!;
       const hay = tema.hechos.find((x) => hechos.includes(x));
-      return e('no_sale', `no sale porque ${hay ? RAZON[hay] : `los ${TEMA_TXT[tema.tema]} no aplican`}`);
+      if (hay) return e('no_sale', `no sale porque ${RAZON[hay]}`);
+      return e('no_sale', tema.tema === 'sonido' ? `no sale: el sonido ya va en "Quién pone qué"` : `no sale porque los ${TEMA_TXT[tema.tema]} no aplican`);
     }
     const faltan = [...new Set(fallan.map((x) => temaDe(x)!))];
     return e('falta', `falta decidir: ${faltan.map((t) => TEMA_TXT[t]).join(', ')}`, faltan);
@@ -259,10 +266,44 @@ export const llenar = (texto: string, v: Partial<Record<'cliente' | 'fecha' | 'l
 // ───────────── Borrador, precio y cuotas ─────────────
 
 const quien = (s: string | undefined): Quien => (s === 'organizador' || s === 'ministerio' ? s : null);
+const deRider = (q: 'ministerio' | 'lugar' | undefined): Quien => (q === 'lugar' ? 'organizador' : q === 'ministerio' ? 'ministerio' : null);
 
-/** El borrador nuevo: copia lo que contestó el cliente; "no sé", el sonido que el lugar no tiene y los vuelos quedan sin marcar. */
-export function borradorInicial(s: Solicitud, a: Ajustes): Borrador {
-  return {
+// shortcut: los nombres van en español en los documentos (como los demás textos fijos); la pantalla usa i18n para los fijos.
+const NOMBRE_FIJO: Record<ParteSonido | Rubro, string> = {
+  pa: 'Bocinas (PA)', consola: 'Consola', microfonos: 'Micrófonos', cajas: 'Cajas directas', backline: 'Backline',
+  comidas: 'Comidas', hospedaje: 'Hospedaje', transporte: 'Transporte', vuelos: 'Vuelos',
+};
+export type Renglon = { id: string; nombre: string; grupo: 'sonido' | 'logistica' | 'propio' };
+/** Los renglones de "¿Quién pone qué?", en orden: sonido, logística y los propios del ministerio. */
+export const renglonesDe = (a: Ajustes): Renglon[] => [
+  ...SONIDO.map((id) => ({ id, nombre: NOMBRE_FIJO[id], grupo: 'sonido' as const })),
+  ...RUBROS.map((id) => ({ id, nombre: NOMBRE_FIJO[id], grupo: 'logistica' as const })),
+  ...a.quien_pone.extra.map((x) => ({ ...x, grupo: 'propio' as const })),
+];
+
+/** Llena los renglones que el borrador todavía no tiene: el sonido con el rider del evento, la logística con lo que
+ *  contestó el cliente, y si no, con lo normal del ministerio. Lo que ya está (aunque sea "sin decidir") no se toca. */
+export function completarCubre(b: Borrador, s: Solicitud, a: Ajustes, rider: QuienPoneRider | null): Borrador {
+  const cubre = { ...b.cubre };
+  for (const { id } of renglonesDe(a)) {
+    if (id in cubre) continue;
+    cubre[id] = deRider(rider?.[id as ParteSonido]) ?? quien(s[`cubre_${id}` as LlaveSolicitud]) ?? a.quien_pone.normal[id] ?? null;
+  }
+  return { ...b, cubre };
+}
+
+/** Qué imprime el documento: cada lado con sus renglones y, si hay, la nota entre paréntesis. "No aplica" no sale. */
+export function quienPoneDe(a: Ajustes, b: Borrador) {
+  const lado = (q: 'organizador' | 'ministerio') =>
+    renglonesDe(a)
+      .filter((r) => b.cubre[r.id] === q)
+      .map((r) => (b.notas_pone?.[r.id]?.trim() ? `${r.nombre} (${b.notas_pone[r.id]!.trim()})` : r.nombre));
+  return { organizador: lado('organizador'), ministerio: lado('ministerio') };
+}
+
+/** El borrador nuevo: arranca de lo que dicen el rider, el cliente y lo normal del ministerio. */
+export function borradorInicial(s: Solicitud, a: Ajustes, rider: QuienPoneRider | null = null): Borrador {
+  return completarCubre({
     modo: 'precio',
     tarifa_id: null,
     personas: null,
@@ -270,12 +311,11 @@ export function borradorInicial(s: Solicitud, a: Ajustes): Borrador {
     motivo: '',
     donativo: null,
     misa: s.misa === 'si' ? true : s.misa === 'no' ? false : null,
-    sonido: s.sonido_lugar === 'si' ? 'lugar' : null, // "el lugar no tiene sonido" no dice quién lo pone: lo decide el equipo
-    cubre: { comidas: quien(s.cubre_comidas), hospedaje: quien(s.cubre_hospedaje), transporte: quien(s.cubre_transporte), vuelos: null },
+    cubre: {},
     viaticos: {},
     incluye: a.texto_incluye,
     contrato: { cuotas: [], apagadas: [], a_mano: [] },
-  };
+  }, s, a, rider);
 }
 
 /** Solo suman los viáticos de los rubros que cubre el ministerio. */
@@ -331,7 +371,7 @@ export function armarCotizacion(x: Base): Contenido {
     partes: { ministerio: x.ministerio, cliente, en_nombre_de: x.solicitud.en_nombre_de || cliente },
     evento: { nombre: x.evento.nombre, fecha: x.evento.fecha ?? '', fecha_fin: x.evento.fecha_fin, lugar: x.evento.lugar },
     incluye: b.incluye,
-    cubre_cliente: RUBROS.filter((r) => b.cubre[r] === 'organizador'),
+    quien_pone: quienPoneDe(x.ajustes, b),
     notas: b.modo === 'precio' ? x.ajustes.texto_iva : '',
   };
   if (b.modo === 'precio') c.total = b.total ?? 0;
@@ -408,11 +448,18 @@ export function lineasDe(c: Contenido): Linea[] {
   l.push({ tipo: 'dato', texto: 'Fecha', valor: fechaCorta(c.evento.fecha || null, c.evento.fecha_fin, 'es') || 'Por definir' });
   if (c.evento.lugar) l.push({ tipo: 'dato', texto: 'Lugar', valor: c.evento.lugar });
   if (c.incluye.trim()) l.push({ tipo: 'titulo', texto: 'Qué incluye' }, { tipo: 'texto', texto: c.incluye });
-  l.push({ tipo: 'titulo', texto: 'Quién cubre qué' });
-  l.push({
-    tipo: 'texto',
-    texto: c.cubre_cliente.length ? `El cliente cubre: ${c.cubre_cliente.map((r) => RUBRO_TXT[r].toLowerCase()).join(', ')}.` : 'El cliente no cubre gastos aparte.',
-  });
+  if (c.quien_pone) {
+    const { organizador, ministerio } = c.quien_pone;
+    if (organizador.length || ministerio.length) l.push({ tipo: 'titulo', texto: 'Quién pone qué' });
+    if (organizador.length) l.push({ tipo: 'texto', texto: `Pone el organizador: ${organizador.join(', ')}.` });
+    if (ministerio.length) l.push({ tipo: 'texto', texto: `Pone el ministerio: ${ministerio.join(', ')}.` });
+  } else if (c.cubre_cliente) {
+    l.push({ tipo: 'titulo', texto: 'Quién cubre qué' });
+    l.push({
+      tipo: 'texto',
+      texto: c.cubre_cliente.length ? `El cliente cubre: ${c.cubre_cliente.map((r) => RUBRO_TXT[r].toLowerCase()).join(', ')}.` : 'El cliente no cubre gastos aparte.',
+    });
+  }
   if (c.total != null) {
     l.push({ tipo: 'titulo', texto: 'Precio' }, { tipo: 'dato', texto: 'Total', valor: dinero(c.total) });
     for (const q of c.cuotas ?? []) l.push({ tipo: 'dato', texto: `${q.porcentaje}% · ${cuandoTexto(q)}`, valor: dinero(q.monto) });
@@ -435,9 +482,6 @@ export function lineasDe(c: Contenido): Linea[] {
 /** P1: cada ejemplo se muestra con "Revísalo con un abogado antes de usarlo". */
 export const EJEMPLOS: { titulo: string; texto: string; aplica: Hecho[] }[] = [
   { titulo: 'Repertorio de la misa', texto: 'El repertorio de la misa se acuerda con quien preside, respetando la liturgia.', aplica: ['misa'] },
-  { titulo: 'Hospedaje', texto: '{cliente} cubre el hospedaje del equipo del ministerio para el evento del {fecha} en {lugar}.', aplica: ['hospedaje_organizador'] },
-  { titulo: 'Comidas', texto: '{cliente} cubre las comidas del equipo del ministerio durante el evento.', aplica: ['comidas_organizador'] },
-  { titulo: 'Sonido del lugar', texto: 'El lugar aporta el equipo de sonido. El ministerio comparte su rider técnico con anticipación.', aplica: ['sonido_lugar'] },
   { titulo: 'Anticipo', texto: 'El anticipo aparta la fecha. Sin anticipo, la fecha no queda reservada.', aplica: ['anticipo'] },
   { titulo: 'Cancelación del cliente', texto: 'Si {cliente} cancela, el anticipo no se devuelve, porque la fecha quedó apartada.', aplica: ['anticipo'] },
   { titulo: 'Cancelación del ministerio', texto: 'Si el ministerio cancela, devuelve todo lo recibido.', aplica: ['siempre'] },
