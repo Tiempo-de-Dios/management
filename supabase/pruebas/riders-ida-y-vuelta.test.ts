@@ -66,6 +66,32 @@ describe('ida y vuelta de los datos de Riders', () => {
     revisar(original, await idaYVuelta(original));
   });
 
+  test('Management escribe el teléfono, Riders edita al músico, y el teléfono y el instrumento siguen (E1)', async () => {
+    const original = migrar(JSON.parse(readFileSync(new URL('./respaldo-prueba.json', import.meta.url), 'utf8')));
+    const db = await nuevaBase();
+    await db.exec(`insert into auth.users (id, email) values ('${USUARIO}', 'prueba@prueba.test')`);
+    await como(db, USUARIO);
+    await db.query('select subir_riders($1)', [paraSubir(original)]);
+    // Management: un músico nuevo, sin partes, con teléfono e instrumento escritos a mano.
+    const m0 = original.ministerios[0];
+    const { r } = (await filas<{ r: { id: string } }>(db, `select crear_membresia(id, '{"tipo":"musico","nombre_mostrar":"Chester","instrumento_funcion":"Guitarra","contacto":"3312345678","ficha":{}}') r
+                                                         from ministerios where ref_riders = $1`, [m0.id]))[0];
+    // Riders lo abre, lo mueve al principio y le cambia el nombre.
+    const { data, indice } = armarAppData(await leerFilas(db), { idioma: 'es', modo: 'pro' });
+    const pantalla = structuredClone(data);
+    const lista = pantalla.ministerios.find((m) => m.id === m0.id)!.integrantes;
+    const chester = lista.splice(lista.findIndex((i) => i.id === r.id), 1)[0];
+    lista.unshift({ ...chester, nombre: 'Chester R.' });
+    const llamadas = cambiosParaGuardar(data, pantalla).filter((l) => l.op === 'guardar_membresia');
+    expect(llamadas.length).toBeGreaterThan(1);
+    for (const l of llamadas) {
+      const mem = indice.membresias[`${l.refMin}:${'ref' in l ? l.ref : ''}`];
+      await db.query('select guardar_membresia($1, $2, $3)', [mem.id, mem.version, JSON.stringify(l.p)]);
+    }
+    const fila = (await filas<{ n: string; c: string; i: string }>(db, 'select nombre_mostrar n, contacto c, instrumento_funcion i from membresias where id = $1', [r.id]))[0];
+    expect(fila).toEqual({ n: 'Chester R.', c: '3312345678', i: 'Guitarra' });
+  });
+
   const REAL = new URL('../../../app-riders/respaldos/riders-memo-2026-11-27.json', import.meta.url);
   test.skipIf(!existsSync(REAL))('con el respaldo real de Memo (solo en su Mac)', async () => {
     const original = migrar(JSON.parse(readFileSync(REAL, 'utf8')));
