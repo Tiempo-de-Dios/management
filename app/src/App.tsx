@@ -194,7 +194,17 @@ function ConCuenta({ ruta }: { ruta: Exclude<Ruta, { v: 'musico' } | { v: 'clien
           </button>
         </header>
         {ruta.v === 'eventos' && <Tablero ministerio={actual} />}
-        {ruta.v === 'evento' && <EventoPantalla ministerio={actual} eventoId={ruta.id} />}
+        {ruta.v === 'evento' && (
+          <EventoPantalla
+            ministerio={actual}
+            eventoId={ruta.id}
+            otros={mins.filter((m) => m.id !== actual.id).map((m) => m.id)}
+            alCambiar={(id) => {
+              guardar('mg-ministerio', id);
+              setActualId(id);
+            }}
+          />
+        )}
         {ruta.v === 'integrantes' && <Integrantes ministerio={actual} />}
         {ruta.v === 'coordinadores' && <Coordinadores ministerio={actual} />}
         {ruta.v === 'ajustes' && <AjustesContratacion ministerio={actual} />}

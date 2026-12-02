@@ -93,3 +93,9 @@ export function resumen(invs: Invitacion[]) {
 
 /** ¿El link es un error? */
 export const esError = (r: Abierto | { error: string }): r is { error: string } => 'error' in r;
+
+/** En cuál de los otros ministerios está el evento: un link a un evento abre ese ministerio en vez de decir que no sirve. */
+export async function ministerioDelEvento(eventoId: string, otros: string[], datosDe: (id: string) => Promise<{ eventos: { id: string }[] }>): Promise<string | null> {
+  for (const id of otros) if ((await datosDe(id)).eventos.some((e) => e.id === eventoId)) return id;
+  return null;
+}

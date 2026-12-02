@@ -1,7 +1,7 @@
 // Archivo 24 del plan: los cálculos puros de Management.
 import { describe, expect, test } from 'vitest';
 import { camposParaGuardar, type Invitacion, type Membresia, type Puesto } from './api';
-import { faltan, fechaCorta, idiomaDelTelefono, mensajeWhatsApp, resumen, textoCambio } from './estado';
+import { faltan, fechaCorta, idiomaDelTelefono, mensajeWhatsApp, ministerioDelEvento, resumen, textoCambio } from './estado';
 
 const mem = (id: string, instrumento: string): Membresia => ({
   id,
@@ -76,4 +76,12 @@ test('el resumen de un evento no cuenta a los retirados', () => {
 test('al guardar solo se mandan los campos que cambiaron (cambiar la hora no borra la fecha)', () => {
   expect(camposParaGuardar({ hora_llegada: '18:30' })).toEqual({ hora_llegada: '18:30' });
   expect(camposParaGuardar({ fecha: '', lugar: 'X' })).toEqual({ fecha: null, lugar: 'X' });
+});
+
+test('un link a un evento de otro ministerio encuentra ese ministerio; si no está en ninguno, no hay', async () => {
+  const datos: Record<string, { eventos: { id: string }[] }> = { a: { eventos: [{ id: 'e1' }] }, b: { eventos: [{ id: 'e2' }] } };
+  const datosDe = async (id: string) => datos[id];
+  expect(await ministerioDelEvento('e2', ['a', 'b'], datosDe)).toBe('b');
+  expect(await ministerioDelEvento('e9', ['a', 'b'], datosDe)).toBeNull();
+  expect(await ministerioDelEvento('e1', [], datosDe)).toBeNull();
 });

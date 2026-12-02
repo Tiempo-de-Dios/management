@@ -3,19 +3,46 @@ import { useEffect, useState } from 'react';
 import { ir } from './App';
 import { SeccionContratacion } from './ContratacionEvento';
 import type { CamposBase, DatosMinisterio, EstadoEvento, EventoFila, Historial, Invitacion, Membresia, MinisterioFila } from './api';
-import { faltan, fechaCorta, mensajeWhatsApp, resumen } from './estado';
+import { faltan, fechaCorta, mensajeWhatsApp, ministerioDelEvento, resumen } from './estado';
 import { Field, Ico, Pagina, Seg, useApp, useCarga, useConfirmar } from './ui';
 
 const URL_RIDERS = (import.meta.env.VITE_URL_RIDERS as string | undefined)?.replace(/\/+$/, '');
 
-export function EventoPantalla({ ministerio, eventoId }: { ministerio: MinisterioFila; eventoId: string }) {
+export function EventoPantalla({
+  ministerio,
+  eventoId,
+  otros,
+  alCambiar,
+}: {
+  ministerio: MinisterioFila;
+  eventoId: string;
+  /** Los demás ministerios de la cuenta, por si el evento es de uno de ellos. */
+  otros: string[];
+  alCambiar: (ministerioId: string) => void;
+}) {
   const { t, lang, api } = useApp();
-  const { datos, error, recargar } = useCarga(() => api.datos(ministerio.id), [ministerio.id, eventoId]);
+  const { datos, error, recargar, cargando } = useCarga(() => api.datos(ministerio.id), [ministerio.id, eventoId]);
   const { pedir, ventana } = useConfirmar();
   const ev = datos?.eventos.find((e) => e.id === eventoId);
+  // Un link a un evento de otro ministerio de la cuenta cambia a ese ministerio en vez de decir que no sirve.
+  const falta = !!datos && !ev && !cargando;
+  const clave = `${ministerio.id}:${eventoId}`;
+  const [noEsta, setNoEsta] = useState(''); // la clave que ya se buscó en los otros ministerios sin encontrarla
+  useEffect(() => {
+    if (!falta) return;
+    let vivo = true;
+    ministerioDelEvento(eventoId, otros, (id) => api.datos(id)).then(
+      (id) => vivo && (id ? alCambiar(id) : setNoEsta(clave)),
+      () => vivo && setNoEsta(clave),
+    );
+    return () => {
+      vivo = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [falta, clave]);
 
   if (error) return <p className="wrap contenido aviso">{t('error', { m: error })}</p>;
-  if (!datos) return <p className="wrap contenido muted">{t('cargando')}</p>;
+  if (!datos || (!ev && (!falta || noEsta !== clave))) return <p className="wrap contenido muted">{t('cargando')}</p>;
   if (!ev)
     return (
       <div className="wrap contenido stack-sm">
