@@ -23,7 +23,8 @@ function abrir(): Promise<PGlite> {
   base ??= (async () => {
     const db = new PGlite(`idb://${NOMBRE_BASE}`);
     const existe = async (tabla: string) => !!(await db.query<{ t: string | null }>(`select to_regclass($1)::text t`, [tabla])).rows[0].t;
-    if (!(await existe('public.ministerios'))) {
+    const nueva = !(await existe('public.ministerios'));
+    if (nueva) {
       await db.exec(prelude);
       for (const [, sql] of MIGRACIONES) await db.exec(sql);
       await db.exec(seed);
@@ -40,6 +41,15 @@ function abrir(): Promise<PGlite> {
         for (const [nombre, sql] of MIGRACIONES) if (nombre.includes('0008_')) await db.exec(sql);
       if (!(await db.query(`select 1 from information_schema.columns where table_name = 'contratacion_ajustes' and column_name = 'quien_pone'`)).rows.length)
         for (const [nombre, sql] of MIGRACIONES) if (nombre.includes('0009_')) await db.exec(sql);
+    }
+    // Desde la 0010, la demo anota qué migraciones ya corrió y una demo abierta recibe cada una una sola vez (SE-11).
+    // Hasta la 0009 las cubren las revisiones de arriba; en una demo nueva ya corrieron todas.
+    await db.exec('create table if not exists demo_migraciones (nombre text primary key)');
+    const hechas = new Set((await db.query<{ nombre: string }>('select nombre from demo_migraciones')).rows.map((r) => r.nombre));
+    for (const [nombre, sql] of MIGRACIONES) {
+      if (hechas.has(nombre)) continue;
+      if (!nueva && Number(/(\d{4})_[^/]*$/.exec(nombre)?.[1]) >= 10) await db.exec(sql);
+      await db.query('insert into demo_migraciones values ($1)', [nombre]);
     }
     return db;
   })();

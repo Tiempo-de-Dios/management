@@ -28,6 +28,8 @@ export function EventoPantalla({
   const falta = !!datos && !ev && !cargando;
   const clave = `${ministerio.id}:${eventoId}`;
   const [noEsta, setNoEsta] = useState(''); // la clave que ya se buscó en los otros ministerios sin encontrarla
+  // Vive aquí y no en DatosEvento: al recargar, DatosEvento se vuelve a montar con la versión nueva y lo perdía (MG-3).
+  const [choqueEn, setChoqueEn] = useState(''); // la clave del evento donde chocó: al cambiar de evento ya no se muestra
   useEffect(() => {
     if (!falta) return;
     let vivo = true;
@@ -110,7 +112,7 @@ export function EventoPantalla({
           <Comitiva ev={ev} datos={datos} ministerio={ministerio} recargar={recargar} />
         </div>
         <div className="stack">
-          <DatosEvento key={ev.version} ev={ev} ministerioId={ministerio.id} recargar={recargar} />
+          <DatosEvento key={ev.version} ev={ev} ministerioId={ministerio.id} recargar={recargar} choque={choqueEn === clave} setChoque={(c) => setChoqueEn(c ? clave : '')} />
           <Puestos ev={ev} datos={datos} recargar={recargar} />
           <Pendientes ev={ev} datos={datos} recargar={recargar} />
         </div>
@@ -123,7 +125,19 @@ export function EventoPantalla({
 
 const CAMPOS_RECONFIRMAR = ['fecha', 'fecha_fin', 'lugar', 'hora_llegada'] as const;
 
-function DatosEvento({ ev, ministerioId, recargar }: { ev: EventoFila; ministerioId: string; recargar: () => void }) {
+function DatosEvento({
+  ev,
+  ministerioId,
+  recargar,
+  choque,
+  setChoque,
+}: {
+  ev: EventoFila;
+  ministerioId: string;
+  recargar: () => void;
+  choque: boolean;
+  setChoque: (c: boolean) => void;
+}) {
   const { t, api } = useApp();
   const { pedir, ventana } = useConfirmar();
   const inicial: CamposBase = {
@@ -137,19 +151,18 @@ function DatosEvento({ ev, ministerioId, recargar }: { ev: EventoFila; ministeri
     notas_internas: ev.notas_internas,
   };
   const [f, setF] = useState<CamposBase>(inicial);
-  const [msg, setMsg] = useState('');
   const cambiados = (Object.keys(f) as (keyof CamposBase)[]).filter((k) => (f[k] ?? '') !== (inicial[k] ?? ''));
   const pon = (k: keyof CamposBase) => (e: { target: { value: string } }) => setF({ ...f, [k]: e.target.value });
 
   const guardar = async () => {
-    setMsg('');
+    setChoque(false);
     const cambios = Object.fromEntries(cambiados.map((k) => [k, f[k]])) as CamposBase;
     if (cambiados.some((k) => (CAMPOS_RECONFIRMAR as readonly string[]).includes(k))) {
       const n = await api.reconfirmarian(ev.id, cambios);
       if (n > 0 && !(await pedir(t('seReconfirmara', { n })))) return;
     }
     const r = await api.guardarEvento(ministerioId, ev.ref_riders, cambios, ev.version);
-    if ('choque' in r) setMsg(t('choque'));
+    setChoque('choque' in r);
     recargar();
   };
 
@@ -192,7 +205,7 @@ function DatosEvento({ ev, ministerioId, recargar }: { ev: EventoFila; ministeri
       <Field label={t('notasInternas')}>
         <textarea value={f.notas_internas} onChange={pon('notas_internas')} />
       </Field>
-      {msg && <p className="aviso">{msg}</p>}
+      {choque && <p className="aviso">{t('choque')}</p>}
       <div className="row">
         <button type="button" className="btn" disabled={!cambiados.length} onClick={guardar}>
           {t('guardar')}

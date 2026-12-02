@@ -354,8 +354,10 @@ function Trabajo({
   };
 
   const precioListo = b.modo === 'donativo' || (b.total != null && b.total > 0);
+  const deLaSolicitud = (k: 'fecha' | 'fecha_fin' | 'lugar') =>
+    k === 'lugar' ? [fila.solicitud.lugar, fila.solicitud.ciudad].map((x) => x?.trim()).filter(Boolean).join(', ') : (fila.solicitud[k] ?? '').trim();
   const diferencias = (['fecha', 'fecha_fin', 'lugar'] as const).filter((k) => {
-    const s = k === 'lugar' ? [fila.solicitud.lugar, fila.solicitud.ciudad].map((x) => x?.trim()).filter(Boolean).join(', ') : (fila.solicitud[k] ?? '').trim();
+    const s = deLaSolicitud(k);
     return s && s !== (ev[k] ?? '');
   });
 
@@ -421,6 +423,10 @@ function Trabajo({
                 type="button"
                 className="btn ghost"
                 onClick={async () => {
+                  // R4: igual que al guardar el evento, primero se dice a cuántos se les pedirá reconfirmar (MG-6).
+                  // Una fecha que no se entiende no se puede contar: el servidor contesta fecha_no_valida y no cambia nada.
+                  const n = await api.reconfirmarian(ev.id, { [k]: deLaSolicitud(k) }).catch(() => 0);
+                  if (n > 0 && !(await pedir(t('seReconfirmara', { n })))) return;
                   const r = await api.pasarAlEvento(fila.id, [k]);
                   if (r.error === 'fecha_no_valida') setAviso(t('k_fechaNoValida'));
                   else recargar();

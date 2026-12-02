@@ -249,6 +249,73 @@ describe('borrar sus datos', () => {
   });
 });
 
+describe('arreglos de la auditoría (0011)', () => {
+  beforeEach(async () => como(db, LIDER_A));
+  const versionRider = async (ev = EV_A1) =>
+    (await uno<{ v: number }>('select version v from evento_rider where evento_id = $1', [ev])).v;
+
+  test('E4: borrar sus datos sube la versión del rider, y un Riders abierto choca en vez de reescribirlo', async () => {
+    const antes = await versionRider();
+    await db.query('select borrar_datos_persona($1)', [JUAN]);
+    expect(await versionRider()).toBe(antes + 1);
+    const r = await uno<{ r: { choque?: boolean } }>(
+      `select guardar_evento($1, 'ev_a1', null, null, '{"id":"ev_a1","participaciones":[{"integranteId":"int_juan","nombre":"Juan Ramírez"}]}', $2) as r`,
+      [MIN_A, antes],
+    );
+    expect(r.r.choque).toBe(true);
+  });
+
+  test('SEG-2: no se crea un invitado en el evento de otro ministerio', async () => {
+    expect(
+      await falla(db, `select crear_membresia($1, jsonb_build_object('tipo','musico','solo_evento_id',$2::text))`, [MIN_A, EV_B1]),
+    ).toMatch(/sin permiso/);
+    await como(db);
+    expect((await filas(db, `select id from membresias where solo_evento_id = $1`, [EV_B1])).length).toBe(0);
+  });
+
+  test('CI-4: guardar en un evento borrado es choque y no escribe', async () => {
+    const v = await versionRider();
+    await db.query('select borrar_evento($1)', [EV_A1]);
+    const r = await uno<{ r: { choque?: boolean } }>(
+      `select guardar_evento($1, 'ev_a1', null, null, '{"id":"ev_a1","cambio":1}', $2) as r`,
+      [MIN_A, v],
+    );
+    expect(r.r.choque).toBe(true);
+    await como(db);
+    expect((await uno<{ d: { cambio?: number } }>('select datos d from evento_rider where evento_id = $1', [EV_A1])).d.cambio).toBe(
+      undefined,
+    );
+  });
+
+  test('RC-3: borrar el evento borra a sus invitados de ese solo evento, y no a los de planta', async () => {
+    const r = await uno<{ r: { id: string } }>(
+      `select crear_membresia($1, jsonb_build_object('tipo','musico','nombre_mostrar','Pedro invitado','solo_evento_id',$2::text)) as r`,
+      [MIN_A, EV_A1],
+    );
+    await db.query('select borrar_evento($1)', [EV_A1]);
+    await como(db);
+    const b = async (id: string) => (await uno<{ b: string | null }>('select borrado_en b from membresias where id = $1', [id])).b;
+    expect(await b(r.r.id)).not.toBeNull();
+    expect(await b(JUAN)).toBeNull();
+  });
+
+  test('SE-3: si cambia el lugar sin mapa nuevo, se quita el mapa viejo; con mapa nuevo, se queda el nuevo', async () => {
+    await db.query(`select guardar_evento($1, 'ev_a1', '{"lugar":"Arena","lugar_maps_url":"https://maps.app/arena"}', 1, null, null)`, [
+      MIN_A,
+    ]);
+    const mapa = async () => (await uno<{ u: string | null }>('select lugar_maps_url u from eventos where id = $1', [EV_A1])).u;
+    expect(await mapa()).toBe('https://maps.app/arena');
+    await db.query(`select guardar_evento($1, 'ev_a1', '{"lugar":"Teatro"}', 2, null, null)`, [MIN_A]); // como Management
+    expect(await mapa()).toBeNull();
+    await db.query(`select guardar_evento($1, 'ev_a1', '{"lugar":"Foro","lugar_maps_url":"https://maps.app/foro"}', 3, null, null)`, [
+      MIN_A,
+    ]);
+    expect(await mapa()).toBe('https://maps.app/foro');
+    await db.query(`select guardar_evento($1, 'ev_a1', '{"nombre":"Otro nombre"}', 4, null, null)`, [MIN_A]); // sin cambiar el lugar
+    expect(await mapa()).toBe('https://maps.app/foro');
+  });
+});
+
 describe('subir los datos de Riders', () => {
   const respaldo = JSON.parse(readFileSync(new URL('./respaldo-prueba.json', import.meta.url), 'utf8'));
 

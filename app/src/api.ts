@@ -16,7 +16,7 @@ export interface MinisterioFila {
   id: string;
   nombre: string;
   rol: Rol;
-  marca?: { logo?: string; principal?: string } | null; // la de Riders (núcleo); la usan los documentos y sus PDF
+  marca?: { logo?: string; principal?: string; apoyo?: string } | null; // la de Riders (núcleo, model.ts); la usan los documentos y sus PDF
 }
 export interface EventoFila {
   id: string;

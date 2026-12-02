@@ -7,6 +7,8 @@ export function Integrantes({ ministerio }: { ministerio: MinisterioFila }) {
   const { t, api } = useApp();
   const { datos, error, recargar } = useCarga(() => api.datos(ministerio.id), [ministerio.id]);
   const [nuevo, setNuevo] = useState(false);
+  // El aviso de choque vive aquí: la fila se vuelve a montar con la versión nueva al recargar y lo perdía (MG-3).
+  const [choqueEn, setChoqueEn] = useState('');
   // Los invitados de un solo evento no son del ministerio.
   const lista = (datos?.membresias ?? []).filter((m) => !m.solo_evento_id);
 
@@ -35,7 +37,14 @@ export function Integrantes({ ministerio }: { ministerio: MinisterioFila }) {
               <section className="card" key={tipo}>
                 <span className="label">{tipo === 'musico' ? t('musicos') : t('equipo')}</span>
                 {del.map((m) => (
-                  <Fila key={m.id + m.version} m={m} esLider={ministerio.rol === 'lider'} recargar={recargar} />
+                  <Fila
+                    key={m.id + m.version}
+                    m={m}
+                    esLider={ministerio.rol === 'lider'}
+                    recargar={recargar}
+                    choque={choqueEn === m.id}
+                    setChoque={(c) => setChoqueEn(c ? m.id : '')}
+                  />
                 ))}
               </section>
             ) : null;
@@ -46,11 +55,22 @@ export function Integrantes({ ministerio }: { ministerio: MinisterioFila }) {
   );
 }
 
-function Fila({ m, esLider, recargar }: { m: Membresia; esLider: boolean; recargar: () => void }) {
+function Fila({
+  m,
+  esLider,
+  recargar,
+  choque,
+  setChoque,
+}: {
+  m: Membresia;
+  esLider: boolean;
+  recargar: () => void;
+  choque: boolean;
+  setChoque: (c: boolean) => void;
+}) {
   const { t, api } = useApp();
   const { pedir, ventana } = useConfirmar();
   const [d, setD] = useState({ nombre: m.nombre_mostrar, instrumento: m.instrumento_funcion, contacto: m.contacto ?? '' });
-  const [msg, setMsg] = useState('');
   const cambio = d.nombre !== m.nombre_mostrar || d.instrumento !== m.instrumento_funcion || d.contacto !== (m.contacto ?? '');
   return (
     <div className="persona">
@@ -67,7 +87,7 @@ function Fila({ m, esLider, recargar }: { m: Membresia; esLider: boolean; recarg
             className="btn sm"
             onClick={async () => {
               const r = await api.guardarMembresia(m.id, m.version, { nombre: d.nombre.trim(), instrumento: d.instrumento.trim(), contacto: d.contacto.trim() });
-              setMsg('choque' in r ? t('choque') : '');
+              setChoque('choque' in r);
               recargar();
             }}
           >
@@ -99,7 +119,7 @@ function Fila({ m, esLider, recargar }: { m: Membresia; esLider: boolean; recarg
           </button>
         )}
       </div>
-      {msg && <p className="aviso" style={{ flexBasis: '100%' }}>{msg}</p>}
+      {choque && <p className="aviso" style={{ flexBasis: '100%' }}>{t('choque')}</p>}
     </div>
   );
 }
