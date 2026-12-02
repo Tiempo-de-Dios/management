@@ -10,12 +10,15 @@ import {
   CAMBIOS,
   cuandoTexto,
   dinero,
+  condicionesDe,
   estadoClausulas,
   hechosDe,
+  modoDe,
   prepararContrato,
   PREGUNTAS,
   RUBROS,
   sugerir,
+  temaDe,
   temasSinDecidir,
   type Ajustes,
   type Base,
@@ -285,6 +288,18 @@ function Trabajo({
   const apagar = (id: string) => poner({ contrato: { ...b.contrato, apagadas: [...b.contrato.apagadas, id], a_mano: b.contrato.a_mano.filter((x) => x !== id) } });
   const ponerla = (id: string) => poner({ contrato: { ...b.contrato, a_mano: [...b.contrato.a_mano, id], apagadas: b.contrato.apagadas.filter((x) => x !== id) } });
   const automatica = (id: string) => poner({ contrato: { ...b.contrato, apagadas: b.contrato.apagadas.filter((x) => x !== id) } });
+  const quitarMano = (id: string) => poner({ contrato: { ...b.contrato, a_mano: b.contrato.a_mano.filter((x) => x !== id) } });
+  const deMano = estados.filter((x) => modoDe(x.clausula.aplica) === 'a_mano');
+  const solas = estados.filter((x) => modoDe(x.clausula.aplica) !== 'a_mano');
+  const noVan = solas.filter((x) => x.estado === 'no_sale' || x.estado === 'falta');
+  /** Debajo de cada respuesta: qué agrega al contrato, o qué espera a que se decida. */
+  const efecto = (tema: Tema) => {
+    const toca = (x: (typeof estados)[number]) => modoDe(x.clausula.aplica) === 'cuando' && condicionesDe(x.clausula.aplica).some((h) => temaDe(h) === tema);
+    const espera = estados.filter((x) => x.faltan.includes(tema)).map((x) => x.clausula.titulo);
+    if (espera.length) return <span className="hint aviso-suave">{t('k_dependeDeEsto', { x: espera.join(', ') })}</span>;
+    const agrega = estados.filter((x) => x.estado === 'sale' && toca(x) && !b.contrato.a_mano.includes(x.clausula.id)).map((x) => x.clausula.titulo);
+    return agrega.length ? <span className="hint">{t('k_agrega', { x: agrega.join(', ') })}</span> : null;
+  };
   const ir = (x: Tema) => document.getElementById(`tema-${x}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
   const base: Base = { ministerio: ministerio.nombre, clienteNombre: fila.cliente_nombre, solicitud: fila.solicitud, evento: ev, ajustes, borrador: listo };
   const vivos = documentos.filter((d) => !d.reemplazado);
@@ -410,11 +425,13 @@ function Trabajo({
             <div className="field" id="tema-misa">
               <span>{t('p_misa')}</span>
               <Seg label={t('p_misa')} value={b.misa == null ? undefined : b.misa ? 'si' : 'no'} onChange={(v) => poner({ misa: v === 'si' })} options={[{ v: 'si', label: t('p_si') }, { v: 'no', label: t('p_no') }]} />
+              {efecto('misa')}
             </div>
             <div className="field" id="tema-sonido">
               <span>{t('k_sonido')}</span>
               <Seg label={t('k_sonido')} value={b.sonido ?? undefined} onChange={(v) => poner({ sonido: v })} options={[{ v: 'lugar', label: t('k_delLugar') }, { v: 'ministerio', label: t('k_delMinisterio') }]} />
               {b.sonido == null && fila.solicitud.sonido_lugar === 'no' && <span className="hint">{t('k_clienteSinSonido')}</span>}
+              {efecto('sonido')}
             </div>
           </div>
           {RUBROS.map((r) => (
@@ -430,6 +447,7 @@ function Trabajo({
                   ...(r === 'vuelos' ? [{ v: 'no_aplica' as const, label: t('k_noAplica') }] : []),
                 ]}
               />
+              {efecto(r)}
             </div>
           ))}
 
@@ -586,28 +604,44 @@ function Trabajo({
               )}
             </div>
           )}
+          <h4>{t('k_contratoLleva')}</h4>
           <ul className="lista-clausulas">
-            {estados.map(({ clausula: c, estado, razon }) => (
-              <li key={c.id} className={`clausula-estado ${estado}`}>
-                <span>
-                  <span aria-hidden>{estado === 'sale' ? '✓' : '○'}</span> <b>{c.titulo}</b> <span className="hint">{razon}</span>
-                </span>{' '}
-                {estado === 'sale' ? (
-                  <button type="button" className="link" onClick={() => apagar(c.id)}>
-                    {t('k_quitar')}
+            {solas
+              .filter((x) => x.estado === 'sale' || x.estado === 'quitada')
+              .map(({ clausula: c, estado, razon }) => (
+                <li key={c.id} className={`clausula-estado ${estado}`}>
+                  <span>
+                    <span aria-hidden>{estado === 'sale' ? '✓' : '○'}</span> <b>{c.titulo}</b> <span className="hint">{razon}</span>
+                  </span>{' '}
+                  <button type="button" className="link" onClick={() => (estado === 'sale' ? apagar(c.id) : automatica(c.id))}>
+                    {estado === 'sale' ? t('k_quitar') : t('k_volverAuto')}
                   </button>
-                ) : estado === 'quitada' ? (
-                  <button type="button" className="link" onClick={() => automatica(c.id)}>
-                    {t('k_volverAuto')}
-                  </button>
-                ) : (
-                  <button type="button" className="link" onClick={() => ponerla(c.id)}>
-                    {t('k_ponerla')}
-                  </button>
-                )}
+                </li>
+              ))}
+            {deMano.map(({ clausula: c, estado }) => (
+              <li key={c.id}>
+                <label className="check">
+                  <input type="checkbox" checked={estado === 'sale'} onChange={(e) => (e.target.checked ? ponerla(c.id) : quitarMano(c.id))} />
+                  <span>{c.titulo}</span>
+                </label>
               </li>
             ))}
           </ul>
+          {noVan.length > 0 && (
+            <details className="avanzado">
+              <summary>{t('k_noVan', { n: noVan.length })}</summary>
+              <ul className="lista-clausulas">
+                {noVan.map(({ clausula: c, razon }) => (
+                  <li key={c.id} className="clausula-estado no_sale">
+                    <b>{c.titulo}</b> <span className="hint">{razon}</span>{' '}
+                    <button type="button" className="link" onClick={() => ponerla(c.id)}>
+                      {t('k_ponerla')}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </details>
+          )}
           <p className="hint">{t('a_fijas', { x: fijas.join(' · ') })}</p>
           <div className="row flexwrap">
             <button type="button" className={ultimaFirma ? 'btn ghost' : 'btn'} disabled={!contrato} onClick={() => mandar('contrato')}>

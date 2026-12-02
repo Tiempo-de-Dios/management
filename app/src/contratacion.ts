@@ -178,6 +178,15 @@ export const nuncaSale = (aplica: Hecho[]) => {
   return new Set(temas).size < temas.length;
 };
 
+const indiceTema = (h: Hecho) => TEMAS.findIndex((x) => x.tema === temaDe(h));
+/** Dónde vive una cláusula en "Lo que dice el contrato": en todos ('siempre'), bajo una respuesta, o entre las que pone el equipo.
+ *  Una vieja con dos condiciones vive bajo la primera por tema (y sigue pidiendo las dos). */
+export const lugarDe = (aplica: Hecho[]): Hecho | 'a_mano' => {
+  const m = modoDe(aplica);
+  if (m !== 'cuando') return m === 'siempre' ? 'siempre' : 'a_mano';
+  return [...condicionesDe(aplica)].sort((a, b) => indiceTema(a) - indiceTema(b))[0];
+};
+
 type EventoFechas = { fecha: string | null; fecha_fin: string | null };
 
 /** Los hechos del evento: los días salen del evento; el pago, de las cuotas (o del plan del ministerio si aún no hay total);
@@ -207,7 +216,7 @@ export const temasSinDecidir = (evento: EventoFechas, b: Borrador): Tema[] =>
 const rango = (c: ClausulaContrato) => {
   const m = modoDe(c.aplica);
   if (m !== 'cuando') return TEMAS.length + (m === 'siempre' ? 0 : 1);
-  return Math.min(...condicionesDe(c.aplica).map((h) => TEMAS.findIndex((x) => x.tema === temaDe(h))));
+  return Math.min(...condicionesDe(c.aplica).map(indiceTema));
 };
 export const ordenarClausulas = (cs: ClausulaContrato[]) => [...cs].sort((a, b) => rango(a) - rango(b) || a.titulo.localeCompare(b.titulo, 'es'));
 

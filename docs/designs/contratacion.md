@@ -1245,6 +1245,14 @@ Memo: "¿qué tiene que ver el sonido es del lugar con el hospedaje?". Una revis
 *   **Errores corregidos:** el segundo "Usar este ejemplo" no reemplazaba al primero; el ejemplo "Cambios" chocaba con la fija (ahora "Cambios de fecha, lugar u horario"); los montos de las cuotas no se actualizaban al cambiar el total. Ajustes muestra la lista de un vistazo y abre una cláusula a la vez, con Cancelar.
 *   **Siguiente etapa:** orden manual, "todas o cualquiera", variables nuevas, insertar variables con botones, más contraste en los botones de opción (el estilo es el de Riders) y llevar este modelo a las cláusulas de Riders.
 
+### Lo que dice el contrato (2026-12-02, simplificación)
+
+Memo: "se me sigue haciendo muy complicado el tema de las cláusulas". Reemplaza la pantalla de "¿Cuándo sale?" de la sección anterior; el modelo, los hechos y la migración 0008 se quedan.
+
+*   **Ajustes › "Lo que dice el contrato":** ya no hay condiciones que armar. La página se lee como el contrato: "En todos los contratos", luego cada tema con sus dos respuestas ("Si hay misa", "Si no hay misa", "Si el organizador cubre el hospedaje"…) y al final "Las pongo yo en cada contrato". Cada cláusula se escribe debajo de la respuesta que la activa: **dónde la escribes es cuándo sale**. Editar es solo título y texto. Los ejemplos aparecen en su lugar ("+ Ejemplo: Hospedaje").
+*   **Se guarda igual:** `aplica` = `{siempre}`, `{<hecho>}` o `{}` (`lugarDe` en `contratacion.ts`). Una cláusula vieja con dos condiciones se muestra bajo la primera por tema, con "también pide: …", y sigue funcionando. Crear cláusulas con dos condiciones pasa a la siguiente etapa.
+*   **En el evento:** debajo de cada respuesta se lee "Agrega al contrato: …" o "Sin decidir. De esto depende: …". "El contrato lleva" lista lo que sale (con Quitar / Volver a automático) y las de "las pongo yo" como casillas. Las que no van quedan plegadas en "No van en este contrato (n)", con su porqué y "Ponerla".
+
 ### Entrega y documentos
 
 #### 29. `DESPLIEGUE.md` (Crear)

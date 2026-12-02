@@ -202,3 +202,13 @@ describe('documentos', () => {
     expect(k.clausulas!.at(-2)!.titulo).toBe('Cambios');
   });
 });
+
+describe('lo que dice el contrato', () => {
+  test('cada cláusula vive bajo la respuesta que la activa', async () => {
+    const { lugarDe } = await import('./contratacion');
+    expect(lugarDe(['siempre'])).toBe('siempre');
+    expect(lugarDe([])).toBe('a_mano');
+    expect(lugarDe(['hospedaje_organizador'])).toBe('hospedaje_organizador');
+    expect(lugarDe(['varios_dias', 'misa'])).toBe('misa'); // vieja con dos: bajo la primera por tema
+  });
+});

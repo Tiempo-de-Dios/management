@@ -1,5 +1,5 @@
 // "Ajustes › Contratación" (plan, punto 20): lo que cada ministerio configura una vez.
-import { useId, useState } from 'react';
+import { useState } from 'react';
 import { todoDelMinisterio, type MinisterioFila } from './api';
 import {
   aCentavos,
@@ -9,23 +9,21 @@ import {
   cuandoTexto,
   dinero,
   EJEMPLOS,
-  modoDe,
+  lugarDe,
   nuncaSale,
   ordenarClausulas,
   TEMAS,
-  temaDe,
   type Ajustes,
   type ClausulaContrato,
   type Cuando,
   type Cuota,
   type Hecho,
-  type ModoClausula,
   type Tarifa,
   type Tema,
 } from './contratacion';
-import type { Clave, T } from './i18n';
+import type { T } from './i18n';
 import { bajar, datosDeTodo, pdfDeTodo } from './pdf';
-import { Field, Ico, Pagina, Seg, useApp, useCarga, useConfirmar } from './ui';
+import { Field, Ico, Pagina, useApp, useCarga, useConfirmar } from './ui';
 
 export function AjustesContratacion({ ministerio }: { ministerio: MinisterioFila }) {
   const { t, api } = useApp();
@@ -227,111 +225,107 @@ function TarifaForma({ ministerioId, tarifa, recargar }: { ministerioId: string;
 
 export const temaTxt = (t: T, x: Tema) =>
   t(x === 'sonido' ? 'k_sonido' : x === 'misa' || x === 'pago' || x === 'dias' ? `tema_${x}` : `rubro_${x}`);
-const opcionTxt = (t: T, h: Hecho) =>
-  h.startsWith('sonido_')
-    ? t(h === 'sonido_lugar' ? 'k_delLugar' : 'k_delMinisterio')
-    : h.endsWith('_organizador')
-      ? t('p_organizador')
-      : h.endsWith('_ministerio')
-        ? t('p_ministerio')
-        : t(`o_${h}` as Clave);
 const minuscula = (x: string) => x.charAt(0).toLowerCase() + x.slice(1);
+/** "Si hay misa", "Si el organizador cubre el hospedaje"… */
+const siTxt = (t: T, h: Hecho) => t('a_si', { x: minuscula(t(`h_${h}`)) });
 
-/** La frase "Sale en los contratos donde…", armada con lo que pide la cláusula. */
-export function cuandoSaleTxt(t: T, aplica: Hecho[]) {
-  const modo = modoDe(aplica);
-  if (modo !== 'cuando') return t(modo === 'siempre' ? 'a_saleSiempre' : 'a_saleAMano');
-  const c = condicionesDe(aplica);
-  return t('a_saleCuando', { x: c.map((h) => minuscula(t(`h_${h}`))).join(t('a_y')) }) + (c.length > 1 ? ` ${t('a_todasALaVez')}` : '');
-}
+type Lugar = Hecho | 'a_mano';
+type Abierta = { id: string } | { nueva: Lugar; ejemplo?: { titulo: string; texto: string }; n: number } | null;
 
-type Editable = Pick<ClausulaContrato, 'titulo' | 'texto' | 'aplica'> & Partial<ClausulaContrato>;
-
-/** La lista se lee de un vistazo; se abre una sola cláusula a la vez. */
+/** "Lo que dice el contrato": cada cláusula vive bajo la respuesta que la activa. Dónde la escribes es cuándo sale. */
 function Clausulas({ ministerioId, clausulas, ajustes, recargar }: { ministerioId: string; clausulas: ClausulaContrato[]; ajustes: Ajustes; recargar: () => void }) {
   const { t } = useApp();
-  const [abierta, setAbierta] = useState<string | null>(null);
-  const [nueva, setNueva] = useState<{ c: Editable; n: number } | null>(null);
+  const [abierta, setAbierta] = useState<Abierta>(null);
   const usados = new Set(clausulas.map((c) => c.titulo));
-  const cerrar = () => (setAbierta(null), setNueva(null));
+  const cerrar = () => setAbierta(null);
   const listo = () => (cerrar(), recargar());
-  // Cada "nueva" o "Usar este ejemplo" abre un formulario nuevo (antes el segundo ejemplo no reemplazaba al primero).
-  const abrirNueva = (c: Editable) => (setAbierta(null), setNueva({ c, n: (nueva?.n ?? 0) + 1 }));
+  const n = abierta && 'nueva' in abierta ? abierta.n + 1 : 1; // cada "Agregar" abre un formulario nuevo
   const fijas = [...(ajustes.texto_repertorio.trim() ? ['Repertorio'] : []), CAMBIOS.titulo, ANEXO.titulo];
+
+  const bloque = ({ lugar, etiqueta }: { lugar: Lugar; etiqueta?: string }) => {
+    const aqui = ordenarClausulas(clausulas).filter((c) => lugarDe(c.aplica) === lugar);
+    const ejemplos = EJEMPLOS.filter((e) => lugarDe(e.aplica) === lugar && !usados.has(e.titulo));
+    const nuevaAqui = abierta && 'nueva' in abierta && abierta.nueva === lugar ? abierta : null;
+    return (
+      <div className="lugar-clausula">
+        {etiqueta && <span className="small">{etiqueta}</span>}
+        <div className="stack-xs">
+          {aqui.map((c) =>
+            abierta && 'id' in abierta && abierta.id === c.id ? (
+              <ClausulaForma key={`${c.id}:${c.version}`} ministerioId={ministerioId} c={c} recargar={listo} onCerrar={cerrar} />
+            ) : (
+              <div key={c.id} className="row-between clausula-fila">
+                <span>
+                  <b>{c.titulo}</b>
+                  {condicionesDe(c.aplica).length > 1 && <span className="hint"> · {t('a_tambienPide', { x: condicionesDe(c.aplica).filter((h) => h !== lugar).map((h) => minuscula(t(`h_${h}`))).join(', ') })}</span>}
+                  {nuncaSale(c.aplica) && <span className="aviso">{t('a_nuncaSale')}</span>}
+                </span>
+                <button type="button" className="link" onClick={() => setAbierta({ id: c.id })}>
+                  {t('a_editar')}
+                </button>
+              </div>
+            ),
+          )}
+          {nuevaAqui ? (
+            <ClausulaForma
+              key={nuevaAqui.n}
+              ministerioId={ministerioId}
+              c={{ titulo: nuevaAqui.ejemplo?.titulo ?? '', texto: nuevaAqui.ejemplo?.texto ?? '', aplica: lugar === 'a_mano' ? [] : [lugar] }}
+              deEjemplo={!!nuevaAqui.ejemplo}
+              recargar={listo}
+              onCerrar={cerrar}
+            />
+          ) : (
+            <span className="row flexwrap acciones-lugar">
+              <button type="button" className="link" onClick={() => setAbierta({ nueva: lugar, n })}>
+                + {t('a_agregar')}
+              </button>
+              {ejemplos.map((e) => (
+                <button type="button" className="link" key={e.titulo} onClick={() => setAbierta({ nueva: lugar, ejemplo: e, n })}>
+                  {t('a_usarEjemploX', { x: e.titulo })}
+                </button>
+              ))}
+            </span>
+          )}
+        </div>
+      </div>
+    );
+  };
+
   return (
     <section className="card stack-sm">
       <h2>{t('a_clausulas')}</h2>
       <p className="small muted">{t('a_clausulasSub')}</p>
-      {clausulas.length > 0 && (
-        <ul className="lista-clausulas">
-          {ordenarClausulas(clausulas).map((c) =>
-            abierta === c.id ? (
-              <li key={c.id}>
-                <ClausulaForma key={`${c.id}:${c.version}`} ministerioId={ministerioId} c={c} recargar={listo} onCerrar={cerrar} />
-              </li>
-            ) : (
-              <li key={c.id} className="row-between clausula-fila">
-                <span className="stack-xs">
-                  <b>{c.titulo}</b>
-                  <span className="hint">{cuandoSaleTxt(t, c.aplica)}</span>
-                  {nuncaSale(c.aplica) && <span className="aviso">{t('a_nuncaSale')}</span>}
-                </span>
-                <button type="button" className="btn ghost" onClick={() => (setNueva(null), setAbierta(c.id))}>
-                  {t('a_editar')}
-                </button>
-              </li>
-            ),
-          )}
-        </ul>
-      )}
-      <p className="hint">{t('a_fijas', { x: fijas.join(' · ') })}</p>
-      {nueva ? (
-        <ClausulaForma key={nueva.n} ministerioId={ministerioId} c={nueva.c} recargar={listo} onCerrar={cerrar} />
-      ) : (
-        <button type="button" className="btn ghost alinear-izq" onClick={() => abrirNueva({ titulo: '', texto: '', aplica: [] })}>
-          <Ico n="mas" /> {t('a_nuevaClausula')}
-        </button>
-      )}
-      <details className="avanzado">
-        <summary>{t('a_ejemplos')}</summary>
-        <p className="aviso">{t('a_abogado')}</p>
-        <ul className="lista-clausulas">
-          {EJEMPLOS.filter((e) => !usados.has(e.titulo)).map((e) => (
-            <li key={e.titulo} className="stack-xs">
-              <span>
-                <b>{e.titulo}</b> <span className="hint">{e.texto}</span>
-              </span>
-              <span className="row-between">
-                <span className="hint">{cuandoSaleTxt(t, e.aplica)}</span>
-                <button type="button" className="link" onClick={() => abrirNueva({ ...e })}>
-                  + {t('a_usarEjemplo')}
-                </button>
-              </span>
-            </li>
+      <div className="tema-contrato">
+        <h3>{t('a_enTodos')}</h3>
+        {bloque({ lugar: 'siempre' })}
+        <p className="hint">{t('a_fijas', { x: fijas.join(' · ') })}</p>
+      </div>
+      {TEMAS.map((x) => (
+        <div className="tema-contrato" key={x.tema}>
+          <h3>{temaTxt(t, x.tema)}</h3>
+          {x.hechos.map((h) => (
+            <div key={h}>{bloque({ lugar: h, etiqueta: siTxt(t, h) })}</div>
           ))}
-        </ul>
-      </details>
+        </div>
+      ))}
+      <div className="tema-contrato">
+        <h3>{t('a_lasPongoYo')}</h3>
+        <p className="hint">{t('a_lasPongoYoSub')}</p>
+        {bloque({ lugar: 'a_mano' })}
+      </div>
     </section>
   );
 }
 
-function ClausulaForma({ ministerioId, c, recargar, onCerrar }: { ministerioId: string; c: Editable; recargar: () => void; onCerrar: () => void }) {
+/** Solo título y texto: el lugar donde se escribió ya dice cuándo sale. */
+function ClausulaForma({ ministerioId, c, deEjemplo, recargar, onCerrar }: { ministerioId: string; c: Editable; deEjemplo?: boolean; recargar: () => void; onCerrar: () => void }) {
   const { t, api } = useApp();
   const { pedir, ventana } = useConfirmar();
-  const nombre = useId();
   const [v, setV] = useState(c);
-  const [modo, setModo] = useState<ModoClausula>(modoDe(c.aplica));
-  // Una respuesta por tema; si una cláusula vieja traía dos, se queda la primera (y se avisa abajo).
-  const [cond, setCond] = useState<Partial<Record<Tema, Hecho>>>(() => {
-    const r: Partial<Record<Tema, Hecho>> = {};
-    for (const h of condicionesDe(c.aplica)) r[temaDe(h)!] ??= h;
-    return r;
-  });
   const [aviso, setAviso] = useState('');
-  const aplica: Hecho[] = modo === 'siempre' ? ['siempre'] : modo === 'a_mano' ? [] : TEMAS.flatMap((x) => (cond[x.tema] ? [cond[x.tema]!] : []));
-  const sinRespuesta = modo === 'cuando' && !aplica.length;
   const guardar = async () => {
-    const r = await api.guardarClausula(ministerioId, c.id ?? null, c.version ?? null, { titulo: v.titulo.trim(), texto: v.texto, aplica });
+    const r = await api.guardarClausula(ministerioId, c.id ?? null, c.version ?? null, { titulo: v.titulo.trim(), texto: v.texto, aplica: c.aplica });
     if (r.choque) setAviso(t('choque'));
     else if (r.error) setAviso(t('m_noSeGuardo'));
     else recargar();
@@ -339,43 +333,16 @@ function ClausulaForma({ ministerioId, c, recargar, onCerrar }: { ministerioId: 
   return (
     <div className="stack-xs clausula-forma">
       {ventana}
+      {deEjemplo && <p className="aviso">{t('a_abogado')}</p>}
       <Field label={t('a_tituloClausula')}>
         <input value={v.titulo} onChange={(e) => setV({ ...v, titulo: e.target.value })} />
       </Field>
       <Field label={t('a_textoClausula')} hint={t('a_variables')}>
         <textarea value={v.texto} onChange={(e) => setV({ ...v, texto: e.target.value })} />
       </Field>
-      <div className="field">
-        <span>{t('a_cuandoAplica')}</span>
-        <div className="stack-xs">
-          {(['siempre', 'cuando', 'a_mano'] as const).map((m) => (
-            <label className="check" key={m}>
-              <input type="radio" name={nombre} checked={modo === m} onChange={() => setModo(m)} />
-              <span>{t(`a_modo_${m}`)}</span>
-            </label>
-          ))}
-        </div>
-        {modo === 'cuando' && (
-          <div className="temas-clausula">
-            {TEMAS.map((x) => (
-              <div className="tema-fila" key={x.tema}>
-                <span className="small">{temaTxt(t, x.tema)}</span>
-                <Seg<Hecho | ''>
-                  label={temaTxt(t, x.tema)}
-                  value={cond[x.tema] ?? ''}
-                  onChange={(h) => setCond({ ...cond, [x.tema]: h || undefined })}
-                  options={[{ v: '', label: t('a_daIgual') }, ...x.hechos.map((h) => ({ v: h, label: opcionTxt(t, h) }))]}
-                />
-              </div>
-            ))}
-          </div>
-        )}
-        <span className="frase-clausula">{sinRespuesta ? t('a_eligeUna') : cuandoSaleTxt(t, aplica)}</span>
-        {nuncaSale(c.aplica) && <span className="aviso">{t('a_nuncaSale')}</span>}
-      </div>
       {aviso && <p className="aviso">{aviso}</p>}
       <div className="row flexwrap">
-        <button type="button" className="btn" disabled={!v.titulo.trim() || !v.texto.trim() || sinRespuesta} onClick={guardar}>
+        <button type="button" className="btn" disabled={!v.titulo.trim() || !v.texto.trim()} onClick={guardar}>
           {t('guardar')}
         </button>
         <button type="button" className="btn ghost" onClick={onCerrar}>
@@ -398,6 +365,8 @@ function ClausulaForma({ ministerioId, c, recargar, onCerrar }: { ministerioId: 
     </div>
   );
 }
+
+type Editable = Pick<ClausulaContrato, 'titulo' | 'texto' | 'aplica'> & Partial<ClausulaContrato>;
 
 /** "Descargar todo" (R9): un PDF con todas las cotizaciones y contratos, y un .json con los datos. Se arma aquí, en el navegador. */
 function DescargarTodo({ ministerio }: { ministerio: MinisterioFila }) {
