@@ -3,15 +3,17 @@
 import { PGlite } from '@electric-sql/pglite';
 import { manejarCoordinadores, manejarLinkLider, type Auth } from '../../supabase/functions/_shared/lider.ts';
 import { manejarLink } from '../../supabase/functions/_shared/link.ts';
+import { manejarCliente } from '../../supabase/functions/_shared/cliente.ts';
 import type { Db, Entorno } from '../../supabase/functions/_shared/db.ts';
 import prelude from '../../supabase/local/supabase-local.sql?raw';
 import seed from '../../supabase/seed.sql?raw';
-import { camposParaGuardar, comoGuardado, type Api, type CamposBase, type Sesion } from './api';
+import seedContratacion from '../../supabase/seed-contratacion.sql?raw';
+import { camposParaGuardar, comoGuardado, type Api, type CamposBase, type Respuesta, type Sesion } from './api';
+import { AJUSTES_VACIOS } from './contratacion';
 import { CONSULTAS } from './consultas';
 
 const MIGRACIONES = Object.entries(import.meta.glob('../../supabase/migrations/*.sql', { query: '?raw', import: 'default', eager: true }))
-  .sort(([a], [b]) => a.localeCompare(b))
-  .map(([, sql]) => sql as string);
+  .sort(([a], [b]) => a.localeCompare(b)) as [string, string][];
 
 const NOMBRE_BASE = 'management-demo';
 const CLAVE_SESION = 'mg-demo-usuario';
@@ -20,11 +22,22 @@ let base: Promise<PGlite> | null = null;
 function abrir(): Promise<PGlite> {
   base ??= (async () => {
     const db = new PGlite(`idb://${NOMBRE_BASE}`);
-    const [r] = (await db.query<{ t: string | null }>(`select to_regclass('public.ministerios')::text t`)).rows;
-    if (!r.t) {
+    const existe = async (tabla: string) => !!(await db.query<{ t: string | null }>(`select to_regclass($1)::text t`, [tabla])).rows[0].t;
+    if (!(await existe('public.ministerios'))) {
       await db.exec(prelude);
-      for (const sql of MIGRACIONES) await db.exec(sql);
+      for (const [, sql] of MIGRACIONES) await db.exec(sql);
       await db.exec(seed);
+      await db.exec(seedContratacion);
+    } else {
+      // Una demo que ya estaba abierta recibe solo lo nuevo de la contratación.
+      if (!(await existe('public.contrataciones'))) {
+        for (const [nombre, sql] of MIGRACIONES) if (nombre.includes('0006_')) await db.exec(sql);
+        await db.exec(seedContratacion).catch(() => undefined); // sin el Ministerio A de prueba, se queda sin ejemplos
+      }
+      if (!(await existe('public.pagos'))) for (const [nombre, sql] of MIGRACIONES) if (nombre.includes('0007_')) await db.exec(sql);
+      // 0008 no crea tablas: se nota porque hechos_contrato() aún no trae 'un_dia'.
+      if (!(await db.query<{ ok: boolean }>(`select 'un_dia' = any(hechos_contrato()) ok`)).rows[0].ok)
+        for (const [nombre, sql] of MIGRACIONES) if (nombre.includes('0008_')) await db.exec(sql);
     }
     return db;
   })();
@@ -65,7 +78,7 @@ function comoUsuario<T>(fn: (db: PGlite) => Promise<T>): Promise<T> {
 async function q<T = Record<string, unknown>>(sql: string, params: unknown[] = []): Promise<T[]> {
   return comoUsuario(async (db) => (await db.query<T>(sql, params)).rows);
 }
-async function rpc<T = unknown>(fn: string, params: unknown[]): Promise<T> {
+async function rpc<T = Respuesta>(fn: string, params: unknown[]): Promise<T> {
   const ph = params.map((_, i) => `$${i + 1}`).join(', ');
   const [r] = await q<{ r: T }>(`select ${fn}(${ph}) r`, params);
   return r.r;
@@ -258,4 +271,52 @@ export const apiDemo: Api = {
     );
     return r.json();
   },
+
+  async ajustesContratacion(m) {
+    const [a] = await q<never>(CONSULTAS.ajustes, [m]);
+    return a ?? AJUSTES_VACIOS;
+  },
+  guardarAjustesContratacion: (m, v, a) => rpc('guardar_ajustes_contratacion', [m, v, a]),
+  tarifas: (m) => q(CONSULTAS.tarifas, [m]),
+  guardarTarifa: (m, id, v, t) => rpc('guardar_tarifa', [m, id, v, t]),
+  async borrarTarifa(id) {
+    await rpc('borrar_tarifa', [id]);
+  },
+  clausulasContrato: (m) => q(CONSULTAS.clausulas, [m]),
+  guardarClausula: (m, id, v, c) => rpc('guardar_clausula', [m, id, v, c]),
+  async borrarClausula(id) {
+    await rpc('borrar_clausula', [id]);
+  },
+
+  contrataciones: (m) => q(CONSULTAS.contrataciones, [m]),
+  async contratacion(id) {
+    const [fila] = await q<never>(CONSULTAS.contratacion, [id]);
+    return fila ? { fila, documentos: await q(CONSULTAS.documentos, [id]) } : null;
+  },
+  crearContratacion: (m, e, p) => rpc('crear_contratacion', [m, e, p]),
+  guardarSolicitudEquipo: (id, v, s, i, a) => rpc('guardar_solicitud_equipo', [id, v, s, i, a]),
+  marcarContestada: (id) => rpc('marcar_contestada', [id]),
+  pasarAlEvento: (id, campos) => rpc('pasar_al_evento', [id, campos]),
+  guardarBorrador: (id, v, b) => rpc('guardar_borrador', [id, v, b]),
+  emitirDocumento: (id, tipo, n, c) => rpc('emitir_documento', [id, tipo, n, c]),
+  async linkCliente(id, nuevo) {
+    return (await funcion(manejarLinkLider, { accion: nuevo ? 'cliente-nuevo' : 'cliente', contratacionId: id })).url ?? null;
+  },
+
+  clienteAbrir: async (t) => (await manejarCliente(new Request(`http://demo/cliente?t=${encodeURIComponent(t)}`), entorno())).json(),
+  clienteGuardar: (t, solicitud, intenciones, acepta) => cliente({ t, accion: 'guardar', solicitud, intenciones, acepta }),
+  clienteEnviar: (t) => cliente({ t, accion: 'enviar' }),
+  clienteAceptar: (t, numero, huella) => cliente({ t, accion: 'aceptar_cotizacion', numero, huella }),
+  clienteFirmar: (t, numero, huella, f) => cliente({ t, accion: 'firmar', numero, huella, ...f }),
+
+  pagos: (id) => q(CONSULTAS.pagos, [id]),
+  anotarPago: (id, p) => rpc('anotar_pago', [id, p]),
+  anularPago: (id) => rpc('anular_pago', [id]),
+  cerrarContratacion: (id) => rpc('cerrar_contratacion', [id]),
+  borrarDatosCliente: (id) => rpc('borrar_datos_cliente', [id]),
 };
+
+async function cliente(cuerpo: unknown): Promise<Respuesta> {
+  const r = await manejarCliente(new Request('http://demo/cliente', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(cuerpo) }), entorno());
+  return r.json();
+}

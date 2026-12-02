@@ -1,9 +1,10 @@
 // Tablero (plan, archivo 18): los eventos por fecha y quién no ha contestado.
 import { useState } from 'react';
 import { ir } from './App';
-import type { EstadoEvento, MinisterioFila } from './api';
+import type { ContratacionFila, EstadoEvento, MinisterioFila } from './api';
+import { etiquetaPaso, LinkCliente, LlenarSolicitud, NuevaContratacion } from './ContratacionEvento';
 import { faltan, fechaCorta, resumen } from './estado';
-import { Field, Ico, Pagina, Seg, useApp, useCarga, Vacio } from './ui';
+import { Field, Ico, Pagina, Seg, useApp, useCarga, useConfirmar, Vacio } from './ui';
 
 type Filtro = 'todos' | EstadoEvento;
 
@@ -12,6 +13,13 @@ export function Tablero({ ministerio }: { ministerio: MinisterioFila }) {
   const { datos, error, recargar } = useCarga(() => api.datos(ministerio.id), [ministerio.id]);
   const [filtro, setFiltro] = useState<Filtro>('todos');
   const [nuevo, setNuevo] = useState(false);
+  const [nuevaK, setNuevaK] = useState(false);
+  const [llenar, setLlenar] = useState<ContratacionFila | null>(null);
+  const k = useCarga(() => Promise.all([api.ajustesContratacion(ministerio.id), api.contrataciones(ministerio.id)]), [ministerio.id]);
+  const [ajustesK, contrataciones] = k.datos ?? [null, []];
+  const { pedir, ventana } = useConfirmar();
+  const kDe = new Map(contrataciones.filter((c) => c.evento_id && !c.cerrada_en).map((c) => [c.evento_id!, c]));
+  const porContestar = contrataciones.filter((c) => c.paso === 'por_contestar');
 
   if (error)
     return (
@@ -39,12 +47,63 @@ export function Tablero({ ministerio }: { ministerio: MinisterioFila }) {
       tag={t('tableroTag')}
       titulo={ministerio.nombre}
       acciones={
-        <button type="button" className="btn" onClick={() => setNuevo(true)}>
-          <Ico n="mas" /> {t('nuevoEvento')}
-        </button>
+        <>
+          {ajustesK?.encendida && (
+            <button type="button" className="btn ghost" onClick={() => setNuevaK(true)}>
+              <Ico n="mas" /> {t('k_nueva')}
+            </button>
+          )}
+          <button type="button" className="btn" onClick={() => setNuevo(true)}>
+            <Ico n="mas" /> {t('nuevoEvento')}
+          </button>
+        </>
       }
     >
       {nuevo && <NuevoEvento ministerioId={ministerio.id} onCerrar={() => setNuevo(false)} />}
+      {nuevaK && <NuevaContratacion ministerioId={ministerio.id} eventoId={null} onCerrar={() => setNuevaK(false)} onListo={k.recargar} />}
+      {llenar && ajustesK && (
+        <LlenarSolicitud
+          fila={llenar}
+          ajustes={ajustesK}
+          onCerrar={() => setLlenar(null)}
+          onListo={() => {
+            k.recargar();
+            recargar();
+          }}
+        />
+      )}
+      {ventana}
+      {porContestar.length > 0 && (
+        <section className="card stack-sm por-contestar">
+          <h2>{t('k_porContestar')}</h2>
+          <p className="small muted">{t('k_porContestarSub')}</p>
+          {porContestar.map((c) => (
+            <div className="stack-xs persona" key={c.id}>
+              <div className="quien">
+                <b>{c.cliente_nombre || t('k_sinNombre')}</b>
+                {c.cliente_contacto && <span>{c.cliente_contacto}</span>}
+              </div>
+              <LinkCliente fila={c} />
+              <span className="row flexwrap">
+                <button type="button" className="link" onClick={() => setLlenar(c)}>
+                  {t('k_llenar')}
+                </button>
+                <button
+                  type="button"
+                  className="link"
+                  onClick={async () => {
+                    if (!(await pedir(t('k_cerrarSeguro'), { si: t('k_cerrar'), peligro: true }))) return;
+                    await api.cerrarContratacion(c.id);
+                    k.recargar();
+                  }}
+                >
+                  {t('k_cerrar')}
+                </button>
+              </span>
+            </div>
+          ))}
+        </section>
+      )}
       {!datos ? (
         <p className="muted">{t('cargando')}</p>
       ) : !datos.eventos.length ? (
@@ -78,15 +137,22 @@ export function Tablero({ ministerio }: { ministerio: MinisterioFila }) {
                 );
                 const pend = datos.pendientes.filter((p) => p.evento_id === e.id && !p.hecho).length;
                 const avisos = datos.avisos.filter((a) => a.evento_id === e.id).length;
+                const kc = kDe.get(e.id);
+                const confirmalo = kc && (kc.paso === 'firmado' || kc.paso === 'firmado_con_cambio') && e.estado === 'tentativo';
                 return (
                   <button key={e.id} type="button" className={'ev-card' + (e.estado === 'cancelado' ? ' cancelado' : '')} onClick={() => ir(`#/evento/${e.id}`)}>
                     <div className="row-between">
                       <span className="ev-fecha">{fechaCorta(e.fecha, e.fecha_fin, lang) || t('sinFecha')}</span>
-                      {e.estado !== 'confirmado' && <span className={`estado-chip ${e.estado}`}>{t(e.estado)}</span>}
+                      <span className="row">
+                        {kc && <span className="estado-chip paso">{etiquetaPaso(t, kc.paso)}</span>}
+                        {e.estado !== 'confirmado' && <span className={`estado-chip ${e.estado}`}>{t(e.estado)}</span>}
+                      </span>
                     </div>
                     <span className="ev-nombre">{e.nombre || t('nuevoEvento')}</span>
                     <div className="ev-datos">
                       {e.lugar && <span>{e.lugar}</span>}
+                      {kc?.anticipo_sin_anotar && <span className="alerta">{t('k_anticipo')}</span>}
+                      {confirmalo && <span className="alerta">{t('k_confirmalo')}</span>}
                       {r.propuestos > 0 && <span>{t('vanDe', { n: r.van, t: r.propuestos })}</span>}
                       {r.sinContestar > 0 && <span>{t('sinContestarN', { n: r.sinContestar })}</span>}
                       {r.porReconfirmar > 0 && <span className="alerta">{t('porReconfirmarN', { n: r.porReconfirmar })}</span>}

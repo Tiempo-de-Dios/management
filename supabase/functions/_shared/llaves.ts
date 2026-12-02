@@ -23,6 +23,13 @@ export const llaveGrupo = (secreto: string, eventoId: string, generacion: number
 export const llavePersonal = (secreto: string, invitacionId: string, generacion: number) =>
   hmac(secreto, `personal:${invitacionId}:${generacion}`);
 
+/** El link del cliente (contratación). Otro prefijo: una llave de grupo o personal no sirve aquí, ni al revés. */
+export const llaveCliente = (secreto: string, contratacionId: string, generacion: number) =>
+  hmac(secreto, `cliente:${contratacionId}:${generacion}`);
+
+/** P4: el link del cliente sirve hasta 90 días después del evento. */
+export const DIAS_LINK_CLIENTE = 90;
+
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /** Separa `<uuid>.<llave>`. Regresa null si no tiene esa forma. */
@@ -46,14 +53,14 @@ export function compara(a: string, b: string): boolean {
 const DIA = 86_400_000;
 
 /**
- * ¿El link sigue sirviendo? Deja de servir más de 2 días después de `fechaFin` (o de `fecha`).
+ * ¿El link sigue sirviendo? Deja de servir más de `dias` días (2 para los músicos) después de `fechaFin` (o de `fecha`).
  * El margen evita depender de la zona horaria. Un evento sin fecha todavía no caduca.
  * Fechas como `AAAA-MM-DD`; `hoy` también.
  */
-export function vigente(fecha: string | null, fechaFin: string | null, hoy: string): boolean {
-  const ultimo = fechaFin ?? fecha;
-  if (!ultimo) return true;
-  return Date.parse(hoy) - Date.parse(ultimo) <= 2 * DIA;
+export function vigente(fecha: string | null, fechaFin: string | null, hoy: string, dias = 2): boolean {
+  const ultimo = fechaFin || fecha;
+  if (!ultimo || Number.isNaN(Date.parse(ultimo))) return true;
+  return Date.parse(hoy) - Date.parse(ultimo) <= dias * DIA;
 }
 
 /** Huella (SHA-256 en hex) del id del navegador: el servidor nunca guarda el id tal cual. */

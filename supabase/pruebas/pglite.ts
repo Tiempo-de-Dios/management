@@ -17,12 +17,13 @@ export function migraciones(): string[] {
     .map((f) => readFileSync(join(MIGRACIONES, f), 'utf8'));
 }
 
-/** Base nueva con las migraciones aplicadas; con `semilla`, también `seed.sql`. */
-export async function nuevaBase(semilla = false): Promise<Base> {
+/** Base nueva con las migraciones aplicadas; con `semilla`, también `seed.sql`; con `contratacion`, también `seed-contratacion.sql`. */
+export async function nuevaBase(semilla = false, contratacion = false): Promise<Base> {
   const db = new PGlite();
   await db.exec(SUPABASE);
   for (const sql of migraciones()) await db.exec(sql);
   if (semilla) await db.exec(readFileSync(join(AQUI, '..', 'seed.sql'), 'utf8'));
+  if (contratacion) await db.exec(readFileSync(join(AQUI, '..', 'seed-contratacion.sql'), 'utf8'));
   return db;
 }
 

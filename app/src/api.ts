@@ -1,5 +1,6 @@
 // Lo que las pantallas le piden al servidor. Dos formas: Supabase (api-supabase.ts) o demo en este navegador (api-demo.ts).
 // Las pantallas solo conocen esta interfaz.
+import type { Ajustes, Borrador, ClausulaContrato, Contenido, Documento, Firma, Paso, Solicitud, Tarifa, TipoDocumento } from './contratacion';
 
 export type Rol = 'lider' | 'coordinador';
 export type EstadoEvento = 'tentativo' | 'confirmado' | 'cancelado';
@@ -15,6 +16,7 @@ export interface MinisterioFila {
   id: string;
   nombre: string;
   rol: Rol;
+  marca?: { logo?: string; principal?: string } | null; // la de Riders (núcleo); la usan los documentos y sus PDF
 }
 export interface EventoFila {
   id: string;
@@ -118,6 +120,66 @@ export interface Abierto {
 }
 export type ErrorLink = { error: 'link_no_sirve' | 'evento_cancelado' | 'ya_no_estas' | 'no_estas_en_la_comitiva' | string };
 
+// ───────────── Contratación ─────────────
+
+/** Lo que responden las funciones SQL de la contratación (diseño: "Respuestas de las funciones"). */
+export type Respuesta = {
+  ok?: true;
+  id?: string;
+  version?: number;
+  numero?: number;
+  huella?: string;
+  evento_id?: string;
+  choque?: true;
+  actual?: unknown;
+  error?: string;
+  motivo?: string;
+};
+export interface ContratacionFila {
+  id: string;
+  evento_id: string | null;
+  cliente_nombre: string;
+  cliente_contacto: string;
+  solicitud: Solicitud;
+  intenciones: string | null;
+  acepta_intenciones: boolean | null;
+  contestada_en: string | null;
+  lleno_equipo: boolean;
+  borrador: Borrador | null;
+  cerrada_en: string | null;
+  creada_en: string;
+  version: number;
+  paso: Paso;
+  anticipo_sin_anotar: boolean;
+}
+/** Un pago anotado (bloque 2). No se borra: se anula. */
+export interface Pago {
+  id: string;
+  monto: number; // centavos
+  recibido_el: string;
+  nota: string;
+  anotado_en: string;
+  anulado: boolean;
+}
+/** "Datos de hoy" del cliente: solo con un contrato firmado. Del rider, solo los horarios de la última versión emitida. */
+export interface DatosHoy {
+  evento: { fecha: string | null; fecha_fin: string | null; lugar: string; hora_llegada: string | null } | null;
+  rider: { numero: number; emitida_en: string; horarios: Record<string, string> | null } | null;
+}
+/** Lo que la página del cliente recibe al abrir su link. */
+export interface AbiertoCliente {
+  ministerio: { id: string; nombre: string; marca: { logo?: string; principal?: string; apoyo?: string } | null; texto_repertorio: string; url_aviso_privacidad: string };
+  solicitud: Solicitud;
+  intenciones: string | null;
+  acepta_intenciones: boolean | null;
+  enviada: boolean;
+  paso: Paso;
+  documentos: Documento[];
+  evento_cancelado: boolean;
+  datos_hoy: DatosHoy | null;
+}
+export type FirmaCliente = Pick<Firma, 'nombre' | 'en_nombre_de' | 'trazo'> & { dispositivo: string };
+
 export interface Api {
   modo: 'demo' | 'supabase';
   // Cuentas
@@ -173,6 +235,52 @@ export interface Api {
     dispositivo: string;
     noEsYo: boolean;
   }): Promise<{ ok: true } | ErrorLink>;
+  // Contratación: ajustes, tarifas y cláusulas
+  ajustesContratacion(m: string): Promise<Ajustes>;
+  guardarAjustesContratacion(m: string, version: number | null, a: Partial<Ajustes>): Promise<Respuesta>;
+  tarifas(m: string): Promise<Tarifa[]>;
+  guardarTarifa(m: string, id: string | null, version: number | null, t: Pick<Tarifa, 'nombre' | 'filas'>): Promise<Respuesta>;
+  borrarTarifa(id: string): Promise<void>;
+  clausulasContrato(m: string): Promise<ClausulaContrato[]>;
+  guardarClausula(m: string, id: string | null, version: number | null, c: Pick<ClausulaContrato, 'titulo' | 'texto' | 'aplica'>): Promise<Respuesta>;
+  borrarClausula(id: string): Promise<void>;
+  // Contratación: el trabajo del equipo
+  contrataciones(m: string): Promise<ContratacionFila[]>;
+  contratacion(id: string): Promise<{ fila: ContratacionFila; documentos: Documento[] } | null>;
+  crearContratacion(m: string, eventoId: string | null, p: { cliente_nombre: string; cliente_contacto: string; fecha?: string }): Promise<Respuesta>;
+  guardarSolicitudEquipo(id: string, version: number, solicitud: Solicitud, intenciones: string, acepta: boolean | null): Promise<Respuesta>;
+  marcarContestada(id: string): Promise<Respuesta>;
+  pasarAlEvento(id: string, campos: ('fecha' | 'fecha_fin' | 'lugar')[]): Promise<Respuesta>;
+  guardarBorrador(id: string, version: number, b: Borrador): Promise<Respuesta>;
+  emitirDocumento(id: string, tipo: TipoDocumento, numero: number, contenido: Contenido): Promise<Respuesta>;
+  /** El link del cliente (función link-lider). null si la contratación está cerrada. */
+  linkCliente(id: string, nuevo?: boolean): Promise<string | null>;
+  // Página del cliente (función cliente)
+  clienteAbrir(t: string): Promise<AbiertoCliente | ErrorLink>;
+  clienteGuardar(t: string, solicitud: Solicitud, intenciones: string, acepta: boolean | null): Promise<Respuesta>;
+  clienteEnviar(t: string): Promise<Respuesta>;
+  clienteAceptar(t: string, numero: number, huella: string): Promise<Respuesta>;
+  clienteFirmar(t: string, numero: number, huella: string, firma: FirmaCliente): Promise<Respuesta>;
+  // Contratación, bloque 2: después de firmar
+  pagos(id: string): Promise<Pago[]>;
+  anotarPago(id: string, p: { monto: number; recibido_el: string; nota: string }): Promise<Respuesta>;
+  anularPago(pagoId: string): Promise<Respuesta>;
+  cerrarContratacion(id: string): Promise<Respuesta>;
+  borrarDatosCliente(id: string): Promise<Respuesta>;
+}
+
+/** Todo lo de contratación de un ministerio, para "Descargar todo" (R9). Se arma con las lecturas de siempre. */
+export async function todoDelMinisterio(api: Api, m: string) {
+  const [ajustes, tarifas, clausulas, filas] = await Promise.all([
+    api.ajustesContratacion(m),
+    api.tarifas(m),
+    api.clausulasContrato(m),
+    api.contrataciones(m),
+  ]);
+  const contrataciones = await Promise.all(
+    filas.map(async (fila) => ({ ...fila, documentos: (await api.contratacion(fila.id))?.documentos ?? [], pagos: await api.pagos(fila.id) })),
+  );
+  return { ajustes, tarifas, clausulas, contrataciones };
 }
 
 /** Convierte lo que regresan las funciones SQL de guardar. */

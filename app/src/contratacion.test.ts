@@ -1,0 +1,204 @@
+// Plan de la contratación, punto 12: la lógica de los documentos.
+import { describe, expect, test } from 'vitest';
+import sql from '../../supabase/migrations/0008_clausulas_por_tema.sql?raw';
+import {
+  AJUSTES_VACIOS,
+  armarContrato,
+  armarCotizacion,
+  borradorInicial,
+  clausulasQueAplican,
+  cuotas,
+  estadoClausulas,
+  modoDe,
+  nuncaSale,
+  ordenarClausulas,
+  temasSinDecidir,
+  HECHOS,
+  hechosDe,
+  lineasDe,
+  llenar,
+  sugerir,
+  type Base,
+  type Borrador,
+  type ClausulaContrato,
+  type Solicitud,
+  type Tarifa,
+} from './contratacion';
+
+const tarifa: Tarifa = {
+  id: 't1',
+  nombre: 'Concierto de un día',
+  version: 1,
+  filas: [
+    { personas: 8, por_persona: 800000 },
+    { personas: 10, por_persona: 680000 },
+  ],
+};
+const ajustes = { ...AJUSTES_VACIOS, texto_incluye: 'Música en vivo', texto_iva: 'Los precios no incluyen IVA.', plan_pagos: [{ porcentaje: 30, cuando: 'al_firmar' as const }, { porcentaje: 70, cuando: 'al_terminar' as const }] };
+const solicitud: Solicitud = { misa: 'si', sonido_lugar: 'no_se', cubre_comidas: 'organizador', cubre_hospedaje: 'no_se', cubre_transporte: 'ministerio' };
+const nuevo = (): Borrador => borradorInicial(solicitud, ajustes);
+const UN_DIA = { fecha: '2027-05-15', fecha_fin: null };
+const cl = (id: string, aplica: ClausulaContrato['aplica']): ClausulaContrato => ({ id, titulo: id, texto: `texto ${id}`, aplica, version: 1 });
+const base = (b: Borrador): Base => ({
+  ministerio: 'Ministerio A',
+  clienteNombre: 'Colegio Guadalupe',
+  solicitud: { ...solicitud, en_nombre_de: 'Colegio Guadalupe' },
+  evento: { nombre: 'Graduación', fecha: '2027-05-15', fecha_fin: null, lugar: 'Querétaro' },
+  ajustes,
+  borrador: b,
+});
+
+describe('precio', () => {
+  test('10 personas a $6,800 más la parte del ministerio dan $74,800; sin fila para 11 no inventa', () => {
+    expect(sugerir(tarifa, 10, true, nuevo())).toEqual({ total: 7480000 });
+    expect(sugerir(tarifa, 11, true, nuevo())).toEqual({ falta: 11 });
+  });
+
+  test('solo suman los viáticos de lo que cubre el ministerio', () => {
+    const b = { ...nuevo(), viaticos: { comidas: 100000, transporte: 50000 } };
+    expect(sugerir(tarifa, 8, false, b)).toEqual({ total: 6400000 + 50000 });
+  });
+
+  test('las cuotas suman exacto con 100,001 centavos y un plan 30/70', () => {
+    const q = cuotas(100001, ajustes.plan_pagos);
+    expect(q.map((c) => c.monto)).toEqual([30000, 70001]);
+    expect(q.reduce((s, c) => s + c.monto, 0)).toBe(100001);
+  });
+});
+
+describe('hechos y cláusulas', () => {
+  test('borradorInicial copia lo que contestó el cliente y deja sin marcar el "no sé" y los vuelos', () => {
+    const b = nuevo();
+    expect(b.misa).toBe(true);
+    expect(b.sonido).toBeNull();
+    expect(b.cubre).toEqual({ comidas: 'organizador', hospedaje: null, transporte: 'ministerio', vuelos: null });
+    expect(b.incluye).toBe('Música en vivo');
+  });
+
+  test('cuenta lo que marcó el equipo, no lo que contestó el cliente', () => {
+    const b = nuevo();
+    const sonido = cl('sonido', ['sonido_lugar']);
+    expect(clausulasQueAplican([sonido], hechosDe(UN_DIA, b), [], [])).toEqual([]);
+    const marcado = { ...b, sonido: 'lugar' as const };
+    expect(clausulasQueAplican([sonido], hechosDe(UN_DIA, marcado), [], [])[0].razon).toBe('aparece porque el sonido es del lugar');
+  });
+
+  test('una boda sin misa no saca la cláusula de repertorio', () => {
+    const b = { ...nuevo(), misa: false };
+    expect(clausulasQueAplican([cl('rep', ['misa'])], hechosDe(UN_DIA, b), [], [])).toEqual([]);
+  });
+
+  test('una cláusula con dos condiciones no sale si solo se cumple una', () => {
+    const h = hechosDe(UN_DIA, nuevo()); // misa y comidas_organizador, sin hospedaje
+    expect(clausulasQueAplican([cl('dos', ['misa', 'hospedaje_organizador'])], h, [], [])).toEqual([]);
+    expect(clausulasQueAplican([cl('dos', ['misa', 'comidas_organizador'])], h, [], [])).toHaveLength(1);
+    expect(clausulasQueAplican([cl('dos', ['misa'])], h, ['dos'], [])).toEqual([]);
+    expect(clausulasQueAplican([cl('mano', ['vuelos_organizador'])], h, [], ['mano'])).toHaveLength(1);
+  });
+
+  test('los días salen del evento: varios solo si la fecha final es posterior; sin fecha, ninguno', () => {
+    expect(hechosDe(UN_DIA, nuevo())).toContain('un_dia');
+    expect(hechosDe({ fecha: '2027-05-15', fecha_fin: '2027-05-16' }, nuevo())).toContain('varios_dias');
+    expect(hechosDe({ fecha: '2027-05-15', fecha_fin: '2027-05-15' }, nuevo())).toContain('un_dia');
+    const sin = hechosDe({ fecha: null, fecha_fin: null }, nuevo());
+    expect(sin).not.toContain('un_dia');
+    expect(sin).not.toContain('varios_dias');
+  });
+
+  test('el otro lado de cada tema: no hay misa, lo cubre el ministerio; vuelos "no aplica" no da hecho', () => {
+    const b: Borrador = { ...nuevo(), misa: false, cubre: { comidas: 'organizador', hospedaje: 'ministerio', transporte: 'ministerio', vuelos: 'no_aplica' } };
+    const h = hechosDe(UN_DIA, b);
+    expect(h).toEqual(expect.arrayContaining(['sin_misa', 'hospedaje_ministerio', 'transporte_ministerio', 'comidas_organizador']));
+    expect(h.some((x) => x.startsWith('vuelos'))).toBe(false);
+  });
+
+  test('"el lugar no tiene sonido" queda por decidir', () => {
+    expect(borradorInicial({ sonido_lugar: 'no' }, ajustes).sonido).toBeNull();
+    expect(borradorInicial({ sonido_lugar: 'si' }, ajustes).sonido).toBe('lugar');
+  });
+
+  test('hay anticipo con el plan del ministerio aunque todavía no haya total', () => {
+    expect(hechosDe(UN_DIA, nuevo())).not.toContain('anticipo');
+    expect(hechosDe(UN_DIA, nuevo(), ajustes.plan_pagos)).toContain('anticipo');
+  });
+
+  test('estados: sale, quitada, no sale (con el porqué), falta decidir y a mano', () => {
+    const b: Borrador = { ...nuevo(), cubre: { ...nuevo().cubre, hospedaje: 'ministerio' } }; // sonido y vuelos sin decidir
+    const h = hechosDe(UN_DIA, b);
+    const est = estadoClausulas(
+      [cl('rep', ['misa']), cl('hosp', ['hospedaje_organizador']), cl('son', ['sonido_lugar']), cl('dos', ['sin_misa', 'sonido_lugar']), cl('fm', ['siempre']), cl('mano', []), cl('q', ['misa'])],
+      h,
+      temasSinDecidir(UN_DIA, b),
+      ['q'],
+      [],
+    );
+    const de = (id: string) => est.find((x) => x.clausula.id === id)!;
+    expect(de('rep')).toMatchObject({ estado: 'sale', razon: 'aparece porque hay misa' });
+    expect(de('hosp')).toMatchObject({ estado: 'no_sale', razon: 'no sale porque el ministerio cubre el hospedaje' });
+    expect(de('son')).toMatchObject({ estado: 'falta', faltan: ['sonido'] });
+    expect(de('dos').estado).toBe('no_sale'); // ya falló la misa: aunque falte el sonido, no saldría
+    expect(de('fm').estado).toBe('sale');
+    expect(de('mano')).toMatchObject({ estado: 'no_sale', razon: 'la pones tú en cada contrato' });
+    expect(de('q').estado).toBe('quitada');
+  });
+
+  test('el contrato va por tema: misa, sonido, quién cubre, pago, días; luego las de siempre y las de a mano', () => {
+    const orden = ordenarClausulas([cl('z-siempre', ['siempre']), cl('mano', []), cl('pago', ['anticipo']), cl('hosp', ['hospedaje_organizador']), cl('misa', ['misa']), cl('b-siempre', ['siempre'])]);
+    expect(orden.map((c) => c.id)).toEqual(['misa', 'hosp', 'pago', 'b-siempre', 'z-siempre', 'mano']);
+  });
+
+  test('modo y "nunca sale"', () => {
+    expect(modoDe(['siempre'])).toBe('siempre');
+    expect(modoDe([])).toBe('a_mano');
+    expect(modoDe(['siempre', 'misa'])).toBe('cuando');
+    expect(nuncaSale(['sonido_lugar', 'sonido_ministerio'])).toBe(true);
+    expect(nuncaSale(['misa', 'varios_dias'])).toBe(false);
+  });
+
+  test('llenar deja intactas las variables que no conoce', () => {
+    expect(llenar('{cliente} paga {total} el {otra}', { cliente: 'Ana', total: '$1' })).toBe('Ana paga $1 el {otra}');
+  });
+
+  test('cada hecho de HECHOS está en la lista del SQL, y al revés', () => {
+    const m = sql.match(/hechos_contrato\(\)[^$]*\$\$\s*select\s+array\[([^\]]+)\]/);
+    expect(m).toBeTruthy();
+    const enSql = [...m![1].matchAll(/'(\w+)'/g)].map((x) => x[1]);
+    expect([...enSql].sort()).toEqual([...HECHOS].sort());
+  });
+});
+
+describe('documentos', () => {
+  test('la cotización no lleva el precio por persona ni el nombre de la tarifa', () => {
+    const b = { ...nuevo(), tarifa_id: 't1', personas: 10, total: 7480000 };
+    const c = armarCotizacion(base(b));
+    const texto = JSON.stringify(c) + JSON.stringify(lineasDe(c));
+    expect(texto).not.toContain('680000');
+    expect(texto).not.toContain('6,800');
+    expect(texto).not.toContain('Concierto de un día');
+    expect(Object.keys(c).sort()).toEqual(['cubre_cliente', 'evento', 'incluye', 'notas', 'partes', 'total']);
+    expect(lineasDe(c).find((l) => l.texto === 'Total')?.valor).toBe('$74,800.00 MXN');
+  });
+
+  test('con donativo dice "Donativo voluntario" o "Donativo sugerido", sin cuotas ni anticipo', () => {
+    const b: Borrador = { ...nuevo(), modo: 'donativo', donativo: { sugerido: null, cuando: 'al_terminar' } };
+    const c = armarCotizacion(base(b));
+    expect(c.total).toBeUndefined();
+    expect(lineasDe(c).some((l) => l.texto === 'Donativo voluntario')).toBe(true);
+    const s = armarCotizacion(base({ ...b, donativo: { sugerido: 500000, cuando: 'dia_evento' } }));
+    expect(lineasDe(s).find((l) => l.texto === 'Donativo sugerido')?.valor).toBe('$5,000.00 MXN');
+    const k = armarContrato(base(b), c, []);
+    expect(k.cuotas).toBeUndefined();
+    expect(k.donativo).toEqual(c.donativo);
+    expect(hechosDe(UN_DIA, { ...b, contrato: { ...b.contrato, cuotas: [{ porcentaje: 100, cuando: 'al_firmar', monto: 1 }] } })).not.toContain('anticipo');
+  });
+
+  test('el contrato copia el total de la cotización aceptada y llena las variables', () => {
+    const b = { ...nuevo(), total: 7480000, contrato: { cuotas: cuotas(7480000, ajustes.plan_pagos), apagadas: [], a_mano: [] } };
+    const aceptada = armarCotizacion(base(b));
+    const k = armarContrato(base({ ...b, total: 1 }), aceptada, [{ clausula: { ...cl('h', ['siempre']), texto: '{cliente} en {lugar}' }, razon: 'r' }]);
+    expect(k.total).toBe(7480000);
+    expect(k.cuotas!.reduce((s, q) => s + q.monto, 0)).toBe(7480000);
+    expect(k.clausulas!.map((x) => x.texto)).toContain('Colegio Guadalupe en Querétaro');
+    expect(k.clausulas!.at(-2)!.titulo).toBe('Cambios');
+  });
+});

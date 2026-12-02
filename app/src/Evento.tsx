@@ -1,6 +1,7 @@
 // Evento (plan, archivo 19): datos, link del grupo, comitiva, puestos y pendientes.
 import { useEffect, useState } from 'react';
 import { ir } from './App';
+import { SeccionContratacion } from './ContratacionEvento';
 import type { CamposBase, DatosMinisterio, EstadoEvento, EventoFila, Historial, Invitacion, Membresia, MinisterioFila } from './api';
 import { faltan, fechaCorta, mensajeWhatsApp, resumen } from './estado';
 import { Field, Ico, Pagina, Seg, useApp, useCarga, useConfirmar } from './ui';
@@ -77,6 +78,7 @@ export function EventoPantalla({ ministerio, eventoId }: { ministerio: Ministeri
               <span className="small">{t('avisosRiderSub')}</span>
             </div>
           )}
+          <SeccionContratacion ministerio={ministerio} ev={ev} recargarEvento={recargar} />
           <LinkGrupo ev={ev} recargar={recargar} />
           <Comitiva ev={ev} datos={datos} ministerio={ministerio} recargar={recargar} />
         </div>
@@ -176,7 +178,7 @@ function DatosEvento({ ev, ministerioId, recargar }: { ev: EventoFila; ministeri
 
 // ───────────── Link del grupo ─────────────
 
-async function copiar(texto: string) {
+export async function copiar(texto: string) {
   try {
     await navigator.clipboard.writeText(texto);
     return true;

@@ -57,3 +57,48 @@
 
 .solo-movil { display: none; }
 @media (max-width: 900px) { .solo-movil { display: block; padding-top: 8px; padding-bottom: 24px; border-top: 1px solid var(--line); } }
+
+/* ───────────── Contratación ───────────── */
+.area-sol { --area: var(--sol); --area-ink: var(--sol-ink); --area-soft: var(--sol-soft); }
+.estado-chip.paso { border-color: var(--sea); color: var(--sea); }
+
+/* La hoja formal: la misma lista de líneas que el PDF, con la marca del ministerio. */
+.hoja-doc { --marca: var(--night); background: #FFFFFF; color: #1B1C1A; border: 1px solid var(--line); border-radius: 12px; padding: 24px; display: flex; flex-direction: column; gap: 6px; overflow-wrap: anywhere; }
+.hoja-doc .hoja-cab { display: flex; align-items: center; gap: 12px; padding-bottom: 10px; border-bottom: 2px solid var(--marca); font: 800 16px var(--display); color: var(--marca); }
+.hoja-doc .hoja-cab img { max-height: 40px; max-width: 120px; object-fit: contain; }
+.hoja-doc h2 { font-size: 22px; color: #1B1C1A; margin-top: 8px; }
+.hoja-doc h3 { font-size: 15px; color: var(--marca); margin-top: 10px; }
+.hoja-doc p { margin: 0; font-size: 14px; line-height: 1.45; white-space: pre-wrap; }
+.hoja-doc .hoja-dato { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.hoja-doc .hoja-dato span { color: #5B5F5C; }
+.hoja-doc .hoja-firma { margin-top: 12px; display: flex; flex-direction: column; gap: 4px; color: #1B1C1A; }
+.hoja-doc .hoja-firma svg { width: 220px; max-width: 100%; height: 80px; border-bottom: 1px solid #9AA09C; }
+.hoja-doc .hoja-pie { margin-top: 12px; padding-top: 8px; border-top: 1px solid #E2E4E1; font: 500 11px var(--mono); color: #5B5F5C; }
+
+/* El cuadro para firmar con el dedo. */
+.firma-cuadro { width: 100%; height: 160px; border: 1.5px dashed var(--line); border-radius: 12px; background: var(--surface); color: var(--fg); touch-action: none; cursor: crosshair; display: block; }
+
+.preguntas .seg { flex-wrap: wrap; }
+.musico .btn { min-height: 44px; }
+.modal-largo { max-height: 90vh; overflow-y: auto; }
+.respuestas-cliente { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; margin: 0; }
+.respuestas-cliente div { display: flex; flex-direction: column; }
+.respuestas-cliente dt { font-size: 12px; color: var(--muted); }
+.respuestas-cliente dd { margin: 0; font-size: 14px; overflow-wrap: anywhere; }
+.nota-privada { font-size: 14px; background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; }
+.lista-clausulas { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 6px; font-size: 14px; }
+.temas-clausula { display: flex; flex-direction: column; gap: 6px; padding: 8px 0 4px 24px; }
+.tema-fila { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.frase-clausula { font-size: 14px; font-weight: 600; }
+.clausula-fila { align-items: flex-start; gap: 12px; }
+.clausula-estado.no_sale, .clausula-estado.quitada { color: var(--muted); }
+.clausula-estado.quitada b { text-decoration: line-through; }
+.tabla-tarifa { width: 100%; }
+.tabla-tarifa input { width: 100%; min-width: 0; }
+.tabla-tarifa td, .tabla-tarifa th { padding: 4px; text-align: left; }
+.tarifa, .clausula-forma { border-top: 1px solid var(--line); padding-top: 12px; }
+.cuota input { max-width: 140px; }
+.por-contestar { margin-bottom: 16px; }
+.lista-pagos { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 6px; font-size: 14px; }
+.lista-pagos li { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; border-bottom: 1px solid var(--line); padding-bottom: 6px; }
+.lista-pagos li.anulado span { text-decoration: line-through; color: var(--muted); }

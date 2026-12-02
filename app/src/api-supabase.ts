@@ -1,7 +1,8 @@
 // Modo Supabase: el servidor real. Se usa cuando existen VITE_SUPABASE_URL y VITE_SUPABASE_ANON_KEY.
 // No se puede probar en esta Mac sin un Supabase desplegado: está en la lista de revisión de DESPLIEGUE.md.
 import { createClient } from '@supabase/supabase-js';
-import { camposParaGuardar, comoGuardado, type Api, type CamposBase, type EventoFila } from './api';
+import { camposParaGuardar, comoGuardado, type Api, type CamposBase, type EventoFila, type MinisterioFila, type Respuesta } from './api';
+import { AJUSTES_VACIOS } from './contratacion';
 
 const URL_SB = import.meta.env.VITE_SUPABASE_URL as string;
 // El cliente se crea al primer uso: en modo demo este archivo se carga pero nunca se usa.
@@ -29,6 +30,12 @@ async function funcion(nombre: string, cuerpo: unknown) {
 async function link(query: string, init?: RequestInit) {
   return (await fetch(`${URL_SB}/functions/v1/link${query}`, init)).json();
 }
+/** La función pública `cliente` (sin sesión). */
+async function fnCliente(cuerpo: unknown): Promise<Respuesta> {
+  return (await fetch(`${URL_SB}/functions/v1/cliente`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(cuerpo) })).json();
+}
+const COLS_CONTRATACION =
+  'id, evento_id, cliente_nombre, cliente_contacto, solicitud, intenciones, acepta_intenciones, contestada_en, lleno_equipo, borrador, cerrada_en, creada_en, version, paso:paso_contratacion, anticipo_sin_anotar';
 
 const hora = (h: string | null) => (h ? h.slice(0, 5) : null);
 
@@ -53,10 +60,10 @@ export const apiSupabase: Api = {
 
   async ministerios() {
     const s = await this.sesion();
-    const filas = await ok<{ rol: 'lider' | 'coordinador'; ministerios: { id: string; nombre: string } }[]>(
-      sb().from('cuentas_ministerio').select('rol, ministerios(id, nombre)').eq('user_id', s?.userId ?? '') as never,
+    const filas = await ok<{ rol: 'lider' | 'coordinador'; ministerios: { id: string; nombre: string; marca: MinisterioFila['marca'] } }[]>(
+      sb().from('cuentas_ministerio').select('rol, ministerios(id, nombre, marca)').eq('user_id', s?.userId ?? '') as never,
     );
-    return filas.map((f) => ({ id: f.ministerios.id, nombre: f.ministerios.nombre, rol: f.rol })).sort((a, b) => a.nombre.localeCompare(b.nombre));
+    return filas.map((f) => ({ id: f.ministerios.id, nombre: f.ministerios.nombre, marca: f.ministerios.marca, rol: f.rol })).sort((a, b) => a.nombre.localeCompare(b.nombre));
   },
   crearMinisterio: (nombre) => rpc<string>('crear_ministerio', { p_ref: crypto.randomUUID(), p: { nombre } }),
   async datos(m) {
@@ -181,4 +188,59 @@ export const apiSupabase: Api = {
   linkMiInvitacion: (t, tipo, mem, disp) =>
     link(`?t=${encodeURIComponent(t)}&tipo=${tipo}&membresia=${mem}&dispositivo=${encodeURIComponent(disp)}`),
   linkContestar: (b) => link('', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(b) }),
+
+  async ajustesContratacion(m) {
+    const filas = await ok<never[]>(
+      sb().from('contratacion_ajustes').select('encendida, texto_iva, texto_incluye, url_aviso_privacidad, plan_pagos, parte_ministerio, texto_repertorio, version').eq('ministerio_id', m) as never,
+    );
+    return filas[0] ?? AJUSTES_VACIOS;
+  },
+  guardarAjustesContratacion: (m, v, a) => rpc('guardar_ajustes_contratacion', { p_ministerio: m, p_version: v, p: a }),
+  tarifas: (m) => ok(sb().from('tarifas').select('id, nombre, filas, version').eq('ministerio_id', m).order('nombre') as never),
+  guardarTarifa: (m, id, v, t) => rpc('guardar_tarifa', { p_ministerio: m, p_id: id, p_version: v, p: t }),
+  async borrarTarifa(id) {
+    await rpc('borrar_tarifa', { p_id: id });
+  },
+  clausulasContrato: (m) => ok(sb().from('clausulas_contrato').select('id, titulo, texto, aplica, version').eq('ministerio_id', m).order('titulo') as never),
+  guardarClausula: (m, id, v, c) => rpc('guardar_clausula', { p_ministerio: m, p_id: id, p_version: v, p: c }),
+  async borrarClausula(id) {
+    await rpc('borrar_clausula', { p_id: id });
+  },
+
+  contrataciones: (m) => ok(sb().from('contrataciones').select(COLS_CONTRATACION).eq('ministerio_id', m).order('creada_en', { ascending: false }) as never),
+  async contratacion(id) {
+    const [fila] = await ok<never[]>(sb().from('contrataciones').select(COLS_CONTRATACION).eq('id', id) as never);
+    if (!fila) return null;
+    const docs = await ok<Record<string, unknown>[]>(
+      sb().from('documentos').select('tipo, numero, contenido, huella, enviado_en, aceptado_en, reemplazado_por, firma').eq('contratacion_id', id).order('enviado_en') as never,
+    );
+    const documentos = docs.map(({ reemplazado_por, firma, ...d }) => {
+      const { dispositivo: _d, ...f } = (firma ?? {}) as Record<string, unknown>;
+      return { ...d, reemplazado: reemplazado_por != null, firma: firma ? f : null };
+    });
+    return { fila, documentos: documentos as never };
+  },
+  crearContratacion: (m, e, p) => rpc('crear_contratacion', { p_ministerio: m, p_evento: e, p }),
+  guardarSolicitudEquipo: (id, v, s, i, a) =>
+    rpc('guardar_solicitud_equipo', { p_id: id, p_version: v, p_solicitud: s, p_intenciones: i, p_acepta: a }),
+  marcarContestada: (id) => rpc('marcar_contestada', { p_id: id }),
+  pasarAlEvento: (id, campos) => rpc('pasar_al_evento', { p_id: id, p_campos: campos }),
+  guardarBorrador: (id, v, b) => rpc('guardar_borrador', { p_id: id, p_version: v, p: b }),
+  emitirDocumento: (id, tipo, n, c) => rpc('emitir_documento', { p_id: id, p_tipo: tipo, p_numero: n, p_contenido: c }),
+  async linkCliente(id, nuevo) {
+    return (await funcion('link-lider', { accion: nuevo ? 'cliente-nuevo' : 'cliente', contratacionId: id })).url ?? null;
+  },
+
+  clienteAbrir: async (t) => (await fetch(`${URL_SB}/functions/v1/cliente?t=${encodeURIComponent(t)}`)).json(),
+  clienteGuardar: (t, solicitud, intenciones, acepta) => fnCliente({ t, accion: 'guardar', solicitud, intenciones, acepta }),
+  clienteEnviar: (t) => fnCliente({ t, accion: 'enviar' }),
+  clienteAceptar: (t, numero, huella) => fnCliente({ t, accion: 'aceptar_cotizacion', numero, huella }),
+  clienteFirmar: (t, numero, huella, f) => fnCliente({ t, accion: 'firmar', numero, huella, ...f }),
+
+  pagos: (id) =>
+    ok(sb().from('pagos').select('id, monto, recibido_el, nota, anotado_en, anulado').eq('contratacion_id', id).order('recibido_el').order('anotado_en') as never),
+  anotarPago: (id, p) => rpc('anotar_pago', { p_id: id, p }),
+  anularPago: (id) => rpc('anular_pago', { p_pago: id }),
+  cerrarContratacion: (id) => rpc('cerrar_contratacion', { p_id: id }),
+  borrarDatosCliente: (id) => rpc('borrar_datos_cliente', { p_id: id }),
 };

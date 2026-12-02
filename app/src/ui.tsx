@@ -209,6 +209,7 @@ const ICONOS = {
     </>
   ),
   salir: <path d="M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10" />,
+  ajustes: <path d="M4 7h10M18 7h2M4 17h4M12 17h8M14 5v4M8 15v4" />,
 } as const;
 
 export function Ico({ n }: { n: keyof typeof ICONOS }) {

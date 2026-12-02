@@ -1,7 +1,7 @@
 // Funciones con sesión (plan, archivos 12 y 13): `link-lider` y `coordinadores`.
 // Entran a la base como dueño, así que aquí se revisa a mano quién es y qué rol tiene.
 import { cors, json, tokenDe, type Entorno } from './db.ts';
-import { llaveGrupo, llavePersonal } from './llaves.ts';
+import { llaveCliente, llaveGrupo, llavePersonal } from './llaves.ts';
 
 /** Lo que estas funciones necesitan de Supabase Auth. Se inyecta para probarlas sin Supabase. */
 export interface Auth {
@@ -44,7 +44,7 @@ async function entrada(req: Request, env: Entorno, auth: Auth) {
   return { usuario, b };
 }
 
-// ───────────── link-lider: ver, nuevo, personal, personal-nuevo ─────────────
+// ───────────── link-lider: ver, nuevo, personal, personal-nuevo, cliente, cliente-nuevo ─────────────
 
 export async function manejarLinkLider(req: Request, env: Entorno, auth: Auth): Promise<Response> {
   const u = env.urlManagement;
@@ -86,6 +86,24 @@ export async function manejarLinkLider(req: Request, env: Entorno, auth: Auth): 
       [invitacionId],
     );
     return json({ url: `${u}/#/p/${invitacionId}.${await llavePersonal(env.secreto, invitacionId, g.g)}` }, u);
+  }
+
+  if (accion === 'cliente' || accion === 'cliente-nuevo') {
+    const contratacionId = String(b.contratacionId ?? '');
+    if (!UUID.test(contratacionId)) return json({ error: 'peticion_no_valida' }, u, 400);
+    const [c] = await env.db.query<{ ministerio_id: string; cerrada: boolean }>(
+      'select ministerio_id, cerrada_en is not null cerrada from contrataciones where id = $1',
+      [contratacionId],
+    );
+    if (!c || !(await rolEn(env, usuario, c.ministerio_id))) return json({ error: 'sin_permiso' }, u, 403);
+    if (c.cerrada) return json({ error: 'cerrada' }, u);
+    const [g] = await env.db.query<{ g: number }>(
+      accion === 'cliente-nuevo'
+        ? 'update contrataciones set link_generacion = link_generacion + 1 where id = $1 returning link_generacion g'
+        : 'select link_generacion g from contrataciones where id = $1',
+      [contratacionId],
+    );
+    return json({ url: `${u}/#/c/${contratacionId}.${await llaveCliente(env.secreto, contratacionId, g.g)}` }, u);
   }
 
   return json({ error: 'peticion_no_valida' }, u, 400);

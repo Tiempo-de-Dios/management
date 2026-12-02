@@ -3,6 +3,8 @@ import { useEffect, useMemo, useState } from 'react';
 import { apiDemo, reiniciarDemo } from './api-demo';
 import { apiSupabase } from './api-supabase';
 import type { Api, MinisterioFila, Sesion } from './api';
+import { AjustesContratacion } from './AjustesContratacion';
+import { Cliente } from './Cliente';
 import { Coordinadores } from './Coordinadores';
 import { Entrar, SinMinisterio } from './Entrar';
 import { EventoPantalla } from './Evento';
@@ -16,16 +18,25 @@ import { AppCtx, Ico, Seg, useApp } from './ui';
 // shortcut: el código de la demo (PGlite, ~400 KB de JS) también viaja en la versión con Supabase; si pesa, cargarlo con import() dinámico.
 const api: Api = import.meta.env.VITE_SUPABASE_URL ? apiSupabase : apiDemo;
 
-type Ruta = { v: 'eventos' } | { v: 'evento'; id: string } | { v: 'integrantes' } | { v: 'coordinadores' } | { v: 'musico'; tipo: 'grupo' | 'personal'; t: string };
+type Ruta =
+  | { v: 'eventos' }
+  | { v: 'evento'; id: string }
+  | { v: 'integrantes' }
+  | { v: 'coordinadores' }
+  | { v: 'ajustes' }
+  | { v: 'musico'; tipo: 'grupo' | 'personal'; t: string }
+  | { v: 'cliente'; t: string };
 
 function leerRuta(): Ruta {
   const h = location.hash.replace(/^#\/?/, '');
   const [a, b] = [h.slice(0, h.indexOf('/') < 0 ? h.length : h.indexOf('/')), h.slice(h.indexOf('/') + 1)];
   if (a === 'r' && b) return { v: 'musico', tipo: 'grupo', t: decodeURIComponent(b) };
   if (a === 'p' && b) return { v: 'musico', tipo: 'personal', t: decodeURIComponent(b) };
+  if (a === 'c' && b) return { v: 'cliente', t: decodeURIComponent(b) };
   if (a === 'evento' && b) return { v: 'evento', id: b };
   if (a === 'integrantes') return { v: 'integrantes' };
   if (a === 'coordinadores') return { v: 'coordinadores' };
+  if (a === 'ajustes') return { v: 'ajustes' };
   return { v: 'eventos' };
 }
 export const ir = (h: string) => {
@@ -70,10 +81,14 @@ export function App() {
     }),
     [lang],
   );
-  return <AppCtx.Provider value={ctx}>{ruta.v === 'musico' ? <Musico tipo={ruta.tipo} token={ruta.t} /> : <ConCuenta ruta={ruta} />}</AppCtx.Provider>;
+  return (
+    <AppCtx.Provider value={ctx}>
+      {ruta.v === 'musico' ? <Musico tipo={ruta.tipo} token={ruta.t} /> : ruta.v === 'cliente' ? <Cliente token={ruta.t} /> : <ConCuenta ruta={ruta} />}
+    </AppCtx.Provider>
+  );
 }
 
-function ConCuenta({ ruta }: { ruta: Exclude<Ruta, { v: 'musico' }> }) {
+function ConCuenta({ ruta }: { ruta: Exclude<Ruta, { v: 'musico' } | { v: 'cliente' }> }) {
   const { t, api } = useApp();
   const [sesion, setSesion] = useState<Sesion | null | undefined>(undefined);
   const [mins, setMins] = useState<MinisterioFila[] | undefined>(undefined);
@@ -118,6 +133,7 @@ function ConCuenta({ ruta }: { ruta: Exclude<Ruta, { v: 'musico' }> }) {
     { v: 'eventos', h: '#/', c: 'var(--flame)', ico: 'eventos', txt: t('eventos') },
     { v: 'integrantes', h: '#/integrantes', c: 'var(--sea)', ico: 'integrantes', txt: t('integrantes') },
     { v: 'coordinadores', h: '#/coordinadores', c: 'var(--lav)', ico: 'llave', txt: t('coordinadores') },
+    { v: 'ajustes', h: '#/ajustes', c: 'var(--sol)', ico: 'ajustes', txt: t('ajustes') },
   ] as const;
   const activa = ruta.v === 'evento' ? 'eventos' : ruta.v;
   const salir = async () => {
@@ -181,6 +197,7 @@ function ConCuenta({ ruta }: { ruta: Exclude<Ruta, { v: 'musico' }> }) {
         {ruta.v === 'evento' && <EventoPantalla ministerio={actual} eventoId={ruta.id} />}
         {ruta.v === 'integrantes' && <Integrantes ministerio={actual} />}
         {ruta.v === 'coordinadores' && <Coordinadores ministerio={actual} />}
+        {ruta.v === 'ajustes' && <AjustesContratacion ministerio={actual} />}
         {/* En celular la barra lateral no se ve: idioma, cuenta y demo van al final de la página. */}
         <div className="wrap solo-movil">
           <Pie sesion={sesion} salir={salir} />

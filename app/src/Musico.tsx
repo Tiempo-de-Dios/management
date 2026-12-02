@@ -23,7 +23,7 @@ const escribir = (k: string, v: string) => {
   }
 };
 /** El id de este navegador para ese ministerio (el servidor solo guarda su huella). */
-function idNavegador(ministerioId: string) {
+export function idNavegador(ministerioId: string) {
   let d = leer(claveDisp(ministerioId));
   if (!d) {
     d = crypto.randomUUID();
