@@ -149,3 +149,20 @@ button.chip-puesto { cursor: pointer; }
 .barra-avance { height: 8px; border-radius: 999px; background: var(--surface); overflow: hidden; }
 .barra-avance > span { display: block; height: 100%; background: var(--deep-sea); border-radius: inherit; }
 .ev-siguiente { font: 600 13px var(--body); color: var(--fg); }
+
+/* Contratación en cuatro pasos: barra arriba, un paso a la vez. */
+.pasos-k { display: flex; flex-wrap: wrap; gap: 4px 8px; border-bottom: 1px solid var(--linea); padding-bottom: 8px; }
+.paso-k { position: relative; display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 12px; border: 0; background: transparent; font: 600 12px var(--body); text-transform: uppercase; letter-spacing: 0.08em; color: var(--tenue); cursor: pointer; }
+.paso-k:hover { color: var(--fg); }
+.paso-k[aria-current='step'] { color: var(--fg); }
+.paso-k[aria-current='step']::after { content: ''; position: absolute; left: 12px; right: 12px; bottom: -9px; height: 2px; background: var(--flame); }
+.paso-k .pt-opc { font: 600 10px var(--mono); }
+.dos-col-k { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 32px; align-items: start; }
+@media (max-width: 1180px) { .dos-col-k { grid-template-columns: minmax(0, 1fr); } }
+/* Sin cajas sobre cajas (lineamientos 6): los grupos de la solicitud se separan con una línea. */
+.grupos-solicitud { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 24px; }
+.grupo-solicitud { border-top: 1px solid var(--linea); padding-top: 12px; }
+.desglose { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; font-size: 14px; }
+.desglose b { font-variant-numeric: tabular-nums; }
+.total-grande { font: 800 condensed 28px/1.1 var(--display); font-variant-numeric: tabular-nums; }
+.side-badge { margin-left: auto; font: 500 10px var(--mono); color: var(--tenue); white-space: nowrap; }

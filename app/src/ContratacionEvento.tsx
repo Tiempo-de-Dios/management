@@ -1,5 +1,5 @@
-// La sección "Contratación y pagos" del evento (plan, punto 19): por etapas que se pliegan solas; solo la activa abierta.
-import { useEffect, useMemo, useState, type ReactNode } from 'react';
+// La sección "Contratación y pagos" del evento (plan, punto 19): cuatro pasos en una barra; abre en el paso donde va.
+import { useEffect, useState } from 'react';
 import type { ContratacionFila, EventoFila, MinisterioFila, Pago, Respuesta } from './api';
 import {
   etapaActiva,
@@ -17,9 +17,13 @@ import {
   hechosDe,
   modoDe,
   prepararContrato,
-  PARTES_SONIDO,
-  PREGUNTAS,
+  cubreDeViaje,
+  cuotas,
+  deRider,
+  PLANES_RAPIDOS,
   quienSonido,
+  SONIDO,
+  viaticosQueSuman,
   renglonesDe,
   RUBROS,
   sugerir,
@@ -29,7 +33,11 @@ import {
   type Base,
   type Borrador,
   type ClausulaContrato,
+  type Cuota,
   type Documento as Doc,
+  type LlaveSolicitud,
+  type Solicitud,
+  type ViajeAtajo,
   type QuienPoneRider,
   type Rubro,
   type Paso,
@@ -218,11 +226,14 @@ export function SeccionContratacion({
   ministerio,
   ev,
   k,
+  comitiva,
   recargarEvento,
 }: {
   ministerio: MinisterioFila;
   ev: EventoFila;
   k: ReturnType<typeof useDatosContratacion>;
+  /** Músicos de la comitiva (los que van, o si nadie ha dicho, los propuestos): para "Usar N de comitiva". */
+  comitiva: number;
   recargarEvento: () => void;
 }) {
   const { t } = useApp();
@@ -265,6 +276,7 @@ export function SeccionContratacion({
       tarifas={datos.tarifas}
       clausulas={datos.clausulas}
       rider={datos.rider}
+      comitiva={comitiva}
       fila={datos.det.fila}
       documentos={datos.det.documentos}
       pagos={datos.pagos}
@@ -284,6 +296,7 @@ function Trabajo({
   tarifas,
   clausulas,
   rider,
+  comitiva,
   fila,
   documentos,
   pagos,
@@ -295,6 +308,7 @@ function Trabajo({
   tarifas: Tarifa[];
   clausulas: ClausulaContrato[];
   rider: QuienPoneRider | null;
+  comitiva: number;
   fila: ContratacionFila;
   documentos: Doc[];
   pagos: Pago[];
@@ -355,17 +369,13 @@ function Trabajo({
     const agrega = estados.filter((x) => x.estado === 'sale' && toca(x) && !b.contrato.a_mano.includes(x.clausula.id)).map((x) => x.clausula.titulo);
     return agrega.length ? <span className="hint">{t('k_agrega', { x: agrega.join(', ') })}</span> : null;
   };
+  // Abre en el paso donde va la contratación (se decide al montar: Trabajo se vuelve a montar al cambiar de versión).
+  const [paso, setPaso] = useState<1 | 2 | 3 | 4>(() => PASO_DE[etapaActiva(fila.paso, !!fila.contestada_en, renglones.filter((r) => b.cubre[r.id] == null).length)]);
+  /** Lleva a lo que falta decidir, en el paso 2. Las partes del sonido escondidas llevan a la pregunta del sonido. */
   const ir = (x: string) => {
-    const el = document.getElementById(`tema-${x}`) ?? document.getElementById('tema-sonido');
-    el?.closest('details')?.setAttribute('open', '');
-    el?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    setPaso(2);
+    setTimeout(() => (document.getElementById(`tema-${x}`) ?? document.getElementById('tema-sonido'))?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 60);
   };
-  // Se decide al abrir y cada vez que cambia el paso; no mientras se llena (no se cierra lo que estás llenando).
-  const abierta = useMemo(
-    () => etapaActiva(fila.paso, !!fila.contestada_en, renglones.filter((r) => b.cubre[r.id] == null).length),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [fila.paso, fila.contestada_en],
-  );
   const base: Base = { ministerio: ministerio.nombre, clienteNombre: fila.cliente_nombre, solicitud: fila.solicitud, evento: ev, ajustes, borrador: listo };
   const vivos = documentos.filter((d) => !d.reemplazado);
   const aceptada = vivos.find((d) => d.tipo === 'cotizacion' && d.aceptado_en);
@@ -448,9 +458,373 @@ function Trabajo({
       </div>
     );
   };
-  const sinMarcar = renglones.filter((r) => b.cubre[r.id] == null).length;
   const recibido = pagos.filter((p) => !p.anulado).reduce((x, p) => x + p.monto, 0);
   const totalK = ultimaFirma?.contenido.total ?? (b.modo === 'precio' ? b.total : null);
+
+  const viaticos = viaticosQueSuman(b);
+  const nuestros = RUBROS.filter((r) => b.cubre[r] === 'ministerio');
+  const son = sonMixto ? 'mixto' : quienSonido(b.cubre);
+  const delRider = rider ? Object.fromEntries(SONIDO.map((p) => [p, deRider(rider[p])]).filter(([, v]) => v)) : {};
+  const hecho = { 1: !!fila.contestada_en, 2: !!aceptada, 3: firmada, 4: totalK != null && totalK > 0 && recibido >= totalK };
+  const pasos = [
+    { n: 1, txt: t('kp_solicitud') },
+    { n: 2, txt: t('kp_acuerdos') },
+    { n: 3, txt: t('kp_contrato') },
+    { n: 4, txt: t('kp_pagos') },
+  ] as const;
+  const usarPlan = (plan: Cuota[]) => {
+    setCuotaTxt({});
+    poner({ contrato: { ...b.contrato, cuotas: cuotas(b.total ?? 0, plan) } });
+  };
+  const mismoPlan = (plan: Cuota[]) =>
+    listo.contrato.cuotas.length === plan.length && listo.contrato.cuotas.every((c, i) => c.porcentaje === plan[i].porcentaje && c.cuando === plan[i].cuando && c.dias === plan[i].dias);
+
+  /** "Cotizar directo ya": llena lo vacío de la solicitud con lo que ya sabemos y la marca como contestada (R6). */
+  const cotizarDirecto = async () => {
+    setAviso('');
+    const s = fila.solicitud;
+    const sabido: Solicitud = { contacto_nombre: fila.cliente_nombre, contacto_telefono: fila.cliente_contacto, fecha: ev.fecha ?? '', fecha_fin: ev.fecha_fin ?? '', lugar: ev.lugar };
+    const solicitud = { ...s, ...Object.fromEntries(Object.entries(sabido).filter(([k, v]) => v?.trim() && !s[k as LlaveSolicitud]?.trim())) };
+    try {
+      const g = await api.guardarSolicitudEquipo(fila.id, fila.version, solicitud, fila.intenciones ?? '', fila.acepta_intenciones);
+      if (g.choque) return setChoque(true);
+      if (g.error) return setAviso(t('m_noSeGuardo'));
+      const r = await api.marcarContestada(fila.id);
+      if (r.error) return setAviso(t(r.error === 'falta_aceptar' ? 'c_faltaAceptar' : 'm_noSeGuardo'));
+      recargar(); // vuelve a montar ya contestada: abre en el paso 2
+    } catch (e) {
+      setAviso(t('error', { m: (e as Error).message }));
+    }
+  };
+
+  const atajo = (activo: boolean, txt: string, fn: () => void) => (
+    <button type="button" key={txt} className={'chip-puesto' + (activo ? ' ok' : '')} aria-pressed={activo} onClick={fn}>
+      {txt}
+    </button>
+  );
+
+  const quienPone = (
+    <div className="stack-sm">
+      <h3>{t('qp_titulo')}</h3>
+      <p className="hint">{t('qp_sub')}</p>
+      <div className="field" id="tema-misa">
+        <span>{t('p_misa')}</span>
+        <Seg label={t('p_misa')} value={b.misa == null ? undefined : b.misa ? 'si' : 'no'} onChange={(v) => poner({ misa: v === 'si' })} options={[{ v: 'si', label: t('p_si') }, { v: 'no', label: t('p_no') }]} />
+        {efecto('misa')}
+      </div>
+      {GRUPOS.map((g) => {
+        const rs = renglones.filter((r) => r.grupo === g);
+        if (!rs.length) return null;
+        return (
+          <div className="stack-xs" key={g}>
+            <h4>{grupoTxt(t, g)}</h4>
+            {g === 'sonido' && (
+              // El sonido en un toque; "parte y parte" abre las cinco partes. Se guarda igual, parte por parte.
+              <div className="stack-xs" id="tema-sonido">
+                {rider && Object.keys(rider).length > 0 && <span className="hint">{t('qp_delRider')}</span>}
+                <div className="puestos-chips">
+                  {atajo(son === 'organizador', t('qp_todoOrganizador'), () => {
+                    setSonMixto(false);
+                    poner({ cubre: { ...b.cubre, ...Object.fromEntries(SONIDO.map((p) => [p, 'organizador'])) } });
+                  })}
+                  {atajo(son === 'ministerio', t('qp_todoNosotros'), () => {
+                    setSonMixto(false);
+                    poner({ cubre: { ...b.cubre, ...Object.fromEntries(SONIDO.map((p) => [p, 'ministerio'])) } });
+                  })}
+                  {atajo(son === 'mixto', t('qp_parteYParte'), () => setSonMixto(true))}
+                </div>
+                {son === 'mixto' && (
+                  <>
+                    {Object.keys(delRider).length > 0 && (
+                      <button type="button" className="link alinear-izq" onClick={() => poner({ cubre: { ...b.cubre, ...delRider } })}>
+                        {t('qp_tomarRider')}
+                      </button>
+                    )}
+                    {rs.map(renglon)}
+                  </>
+                )}
+              </div>
+            )}
+            {g === 'logistica' && (
+              <div className="puestos-chips">
+                {(['local', 'tierra', 'avion'] as ViajeAtajo[]).map((v) => {
+                  const c = cubreDeViaje(v, ajustes.quien_pone.normal);
+                  return atajo(
+                    RUBROS.every((r) => b.cubre[r] === c[r]),
+                    t(`viaje_${v}`),
+                    () => poner({ cubre: { ...b.cubre, ...c } }),
+                  );
+                })}
+              </div>
+            )}
+            {g !== 'sonido' && rs.map(renglon)}
+          </div>
+        );
+      })}
+    </div>
+  );
+
+  const laCotizacion = (
+    <div className="stack-sm">
+      <h3>{t('k_cotizacion')}</h3>
+      <Seg label={t('k_cotizacion')} value={b.modo} onChange={(modo) => poner({ modo })} options={[{ v: 'precio', label: t('k_conPrecio') }, { v: 'donativo', label: t('k_conDonativo') }]} />
+      {b.modo === 'precio' ? (
+        <div className="stack-sm">
+          <div className="grid2">
+            <Field label={t('k_tarifa')}>
+              <select value={b.tarifa_id ?? ''} onChange={(e) => poner({ tarifa_id: e.target.value || null })}>
+                <option value="">—</option>
+                {tarifas.map((x) => (
+                  <option key={x.id} value={x.id}>
+                    {x.nombre}
+                  </option>
+                ))}
+              </select>
+            </Field>
+            <Field label={t('k_personas')}>
+              <input type="number" min={1} value={b.personas ?? ''} onChange={(e) => poner({ personas: e.target.value ? Number(e.target.value) : null })} />
+            </Field>
+          </div>
+          {comitiva > 0 && b.personas !== comitiva && (
+            <button type="button" className="link alinear-izq" onClick={() => poner({ personas: comitiva })}>
+              {t('k_usarComitiva', { n: comitiva })}
+            </button>
+          )}
+          {nuestros.length > 0 && (
+            <div className="stack-xs">
+              <h4>{t('k_viaticos')}</h4>
+              <p className="hint">{t('k_viaticosSub')}</p>
+              <div className="grid2">
+                {nuestros.map((r) => (
+                  <Field key={r} label={t(`rubro_${r}`)}>
+                    <input
+                      inputMode="decimal"
+                      value={viaTxt[r] ?? ''}
+                      onChange={(e) => {
+                        setViaTxt({ ...viaTxt, [r]: e.target.value });
+                        poner({ viaticos: { ...b.viaticos, [r]: aCentavos(e.target.value) ?? undefined } });
+                      }}
+                    />
+                  </Field>
+                ))}
+              </div>
+            </div>
+          )}
+          {sug &&
+            ('falta' in sug ? (
+              <p className="aviso">{t('k_noHayPrecio', { n: sug.falta })}</p>
+            ) : (
+              <div className="desglose">
+                <span>
+                  {t('k_porTarifa')} <b>{dinero(sug.total - viaticos)}</b>
+                </span>
+                {viaticos > 0 && (
+                  <span>
+                    + {t('k_viaticosNuestros')} <b>{dinero(viaticos)}</b>
+                  </span>
+                )}
+                <span>
+                  = {t('k_totalSugerido')} <b>{dinero(sug.total)}</b>
+                </span>
+                {b.total !== sug.total && (
+                  <button
+                    type="button"
+                    className="btn sm ghost"
+                    onClick={() => {
+                      setTotalTxt(String(sug.total / 100));
+                      poner({ total: sug.total });
+                    }}
+                  >
+                    {t('k_usarX', { x: dinero(sug.total) })}
+                  </button>
+                )}
+              </div>
+            ))}
+          <Field label={t('k_totalFinal')} hint={b.total != null ? dinero(b.total) : t('k_totalSub')}>
+            <input
+              className="total-grande"
+              inputMode="decimal"
+              value={totalTxt}
+              onChange={(e) => {
+                setTotalTxt(e.target.value);
+                poner({ total: aCentavos(e.target.value) });
+              }}
+            />
+          </Field>
+          <Field label={t('k_motivo')} hint={t('k_motivoSub')}>
+            <input value={b.motivo} onChange={(e) => poner({ motivo: e.target.value })} />
+          </Field>
+        </div>
+      ) : (
+        <div className="grid2">
+          <Field label={t('k_donativoSugerido')} hint={t('k_opcional')}>
+            <input
+              inputMode="decimal"
+              value={donTxt}
+              onChange={(e) => {
+                setDonTxt(e.target.value);
+                poner({ donativo: { cuando: b.donativo?.cuando ?? 'al_terminar', sugerido: aCentavos(e.target.value) } });
+              }}
+            />
+          </Field>
+          <div className="field">
+            <span>{t('k_entrega')}</span>
+            <Seg
+              label={t('k_entrega')}
+              value={b.donativo?.cuando ?? 'al_terminar'}
+              onChange={(cuando) => poner({ donativo: { sugerido: b.donativo?.sugerido ?? null, cuando } })}
+              options={[
+                { v: 'dia_evento', label: cuandoTexto({ cuando: 'dia_evento' }) },
+                { v: 'al_terminar', label: cuandoTexto({ cuando: 'al_terminar' }) },
+              ]}
+            />
+          </div>
+        </div>
+      )}
+      <Field label={t('k_incluye')}>
+        <textarea value={b.incluye} onChange={(e) => poner({ incluye: e.target.value })} />
+      </Field>
+      <div className="row flexwrap">
+        <button type="button" className="btn" disabled={!precioListo} onClick={() => mandar('cotizacion')}>
+          {t('k_mandarCotizacion')}
+        </button>
+        <button type="button" className="btn ghost" onClick={() => setVista(vista === 'cotizacion' ? '' : 'cotizacion')}>
+          {t('k_vistaPrevia')}
+        </button>
+        {cambiado && (
+          <button type="button" className="btn ghost" onClick={guardarBorrador}>
+            {t('guardar')}
+          </button>
+        )}
+      </div>
+      {vista === 'cotizacion' && <Documento doc={{ tipo: 'cotizacion', numero: siguiente('cotizacion'), huella: '', contenido: cotizacion, firma: null }} marca={marca} />}
+    </div>
+  );
+
+  const elContrato = (
+    <div className="stack-sm">
+      {ultimaFirma && (
+        <p className="aviso">
+          {t('k_firmadoEl', { f: fechaCorta(ultimaFirma.aceptado_en?.slice(0, 10) ?? null, null, lang) })} {t('k_firmadoMandar')}
+        </p>
+      )}
+      {pendientes.length > 0 && (
+        <div className="aviso row flexwrap">
+          <span>{t('k_faltaDecidir')}</span>
+          {pendientes.map((x) =>
+            x.id === 'dias' ? (
+              <b key={x.id}>{x.txt}</b>
+            ) : (
+              <button type="button" className="link" key={x.id} onClick={() => ir(x.id)}>
+                {x.txt}
+              </button>
+            ),
+          )}
+        </div>
+      )}
+      {b.modo === 'precio' && listo.contrato.cuotas.length > 0 && (
+        <div className="stack-xs">
+          <h4>{t('k_planPagos')}</h4>
+          <div className="puestos-chips">
+            {atajo(mismoPlan(PLANES_RAPIDOS.dia_evento), t('plan_diaEvento'), () => usarPlan(PLANES_RAPIDOS.dia_evento))}
+            {atajo(mismoPlan(PLANES_RAPIDOS.mitad), t('plan_mitad'), () => usarPlan(PLANES_RAPIDOS.mitad))}
+            {atajo(mismoPlan(ajustes.plan_pagos), t('plan_ministerio'), () => usarPlan(ajustes.plan_pagos))}
+          </div>
+          {listo.contrato.cuotas.map((q, i) => (
+            <div className="row-between cuota" key={i}>
+              <span className="small">
+                {q.porcentaje}% · {cuandoTexto(q)}
+              </span>
+              <input
+                inputMode="decimal"
+                className="corto"
+                aria-label={t('k_monto')}
+                disabled={i === listo.contrato.cuotas.length - 1}
+                value={cuotaTxt[i] ?? String(q.monto / 100)}
+                onChange={(e) => setCuotaTxt({ ...cuotaTxt, [i]: e.target.value })}
+                onBlur={(e) => {
+                  const { [i]: _, ...resto } = cuotaTxt;
+                  setCuotaTxt(resto); // al salir se vuelve a mostrar el monto guardado (o el que no se aceptó se descarta)
+                  const m = aCentavos(e.target.value);
+                  const total = b.total ?? 0;
+                  const otras = listo.contrato.cuotas.reduce((s, x, j) => s + (j === i || j === listo.contrato.cuotas.length - 1 ? 0 : x.monto), 0);
+                  if (m == null || m + otras > total) return;
+                  const nuevas = listo.contrato.cuotas.map((x, j) => (j === i ? { ...x, monto: m } : x));
+                  nuevas[nuevas.length - 1] = { ...nuevas[nuevas.length - 1], monto: total - otras - m };
+                  poner({ contrato: { ...b.contrato, cuotas: nuevas.map((x) => ({ ...x, porcentaje: total ? Math.round((x.monto * 100) / total) : x.porcentaje })) } });
+                }}
+              />
+            </div>
+          ))}
+          <span className="hint">{t('k_cuotasSub')}</span>
+        </div>
+      )}
+      <h4>{t('k_contratoLleva')}</h4>
+      <ul className="lista-clausulas">
+        {aplican.map(({ clausula: c }) => (
+          <li key={c.id} className="clausula-estado sale">
+            <span aria-hidden>✓</span> <b>{c.titulo}</b>
+          </li>
+        ))}
+      </ul>
+      <p className="hint">{t('a_fijas', { x: fijas.join(' · ') })}</p>
+      <details className="avanzado">
+        <summary>{t('k_personalizar')}</summary>
+        <ul className="lista-clausulas">
+          {solas
+            .filter((x) => x.estado === 'sale' || x.estado === 'quitada')
+            .map(({ clausula: c, estado, razon }) => (
+              <li key={c.id} className={`clausula-estado ${estado}`}>
+                <span>
+                  <span aria-hidden>{estado === 'sale' ? '✓' : '○'}</span> <b>{c.titulo}</b> <span className="hint">{razon}</span>
+                </span>{' '}
+                <button type="button" className="link" onClick={() => (estado === 'sale' ? apagar(c.id) : automatica(c.id))}>
+                  {estado === 'sale' ? t('k_quitar') : t('k_volverAuto')}
+                </button>
+              </li>
+            ))}
+          {deMano.map(({ clausula: c, estado }) => (
+            <li key={c.id}>
+              <label className="check">
+                <input type="checkbox" checked={estado === 'sale'} onChange={(e) => (e.target.checked ? ponerla(c.id) : quitarMano(c.id))} />
+                <span>{c.titulo}</span>
+              </label>
+            </li>
+          ))}
+        </ul>
+        {noVan.length > 0 && (
+          <details className="avanzado">
+            <summary>{t('k_noVan', { n: noVan.length })}</summary>
+            <ul className="lista-clausulas">
+              {noVan.map(({ clausula: c, razon }) => (
+                <li key={c.id} className="clausula-estado no_sale">
+                  <b>{c.titulo}</b> <span className="hint">{razon}</span>{' '}
+                  <button type="button" className="link" onClick={() => ponerla(c.id)}>
+                    {t('k_ponerla')}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </details>
+        )}
+      </details>
+      <details className="avanzado contrato-vivo">
+        <summary>{t('k_asiVaN', { n: aplican.length })}</summary>
+        <Documento doc={{ tipo: 'contrato', numero: siguiente('contrato'), huella: '', contenido: contratoVivo, firma: null }} marca={marca} />
+      </details>
+      <div className="row flexwrap">
+        <button type="button" className={ultimaFirma ? 'btn ghost' : 'btn'} disabled={!contrato} onClick={() => mandar('contrato')}>
+          {t('k_mandarContrato')}
+        </button>
+        {cambiado && (
+          <button type="button" className="btn ghost" onClick={guardarBorrador}>
+            {t('guardar')}
+          </button>
+        )}
+      </div>
+      {!contrato && <span className="hint">{t('k_contratoEspera')}</span>}
+    </div>
+  );
 
   return (
     <section className="card stack-sm">
@@ -466,6 +840,7 @@ function Trabajo({
         {fila.cliente_nombre}
         {fila.cliente_contacto && ` · ${fila.cliente_contacto}`}
       </p>
+      {/* El link del cliente se usa en todos los pasos (contesta, acepta, firma): va arriba. */}
       {cerrada ? <p className="small muted">{t('k_cerrada')}</p> : <LinkCliente fila={fila} verLink />}
       {aviso && <p className="aviso">{aviso}</p>}
       {choque && (
@@ -477,336 +852,107 @@ function Trabajo({
         </div>
       )}
 
-      <Etapa titulo={t('k_solicitud')} abierta={abierta === 'solicitud'} hecha={!!fila.contestada_en} resumen={fila.cliente_nombre}>
-      {!fila.contestada_en ? (
-        <div className="stack-xs">
-          <p className="small">{t('k_sinContestar')}</p>
-          {!cerrada && (
-            <button type="button" className="btn ghost alinear-izq" onClick={() => setLlenar(true)}>
-              {t('k_llenar')}
-            </button>
-          )}
-          {llenar && <LlenarSolicitud fila={fila} ajustes={ajustes} onCerrar={() => setLlenar(false)} onListo={recargar} />}
-        </div>
-      ) : (
-        <div className="stack-xs">
-          <dl className="respuestas-cliente">
-            {[...PREGUNTAS.map((p) => p.llave), 'algo_mas' as const]
-              .map((k) => [k, fila.solicitud[k]] as const)
-              .filter(([, v]) => v)
-              .map(([k, v]) => (
-                <div key={k}>
-                  <dt>{t(`p_${k}` as never)}</dt>
-                  <dd>{['si', 'no', 'no_se', 'organizador', 'ministerio'].includes(v as string) ? t(RESP[v as string]) : v}</dd>
-                </div>
-              ))}
-          </dl>
-          {fila.intenciones && (
-            <p className="nota-privada">
-              <span className="badge">{t('k_privado')}</span> {fila.intenciones}
-            </p>
-          )}
-          {diferencias.map((k) => (
-            <div key={k} className="aviso row-between">
-              <span>{t('k_diferencia', { c: t(k === 'fecha_fin' ? 'p_fecha_fin' : k === 'fecha' ? 'p_fecha' : 'p_lugar') })}</span>
-              <button
-                type="button"
-                className="btn ghost"
-                onClick={async () => {
-                  // R4: igual que al guardar el evento, primero se dice a cuántos se les pedirá reconfirmar (MG-6).
-                  // Una fecha que no se entiende no se puede contar: el servidor contesta fecha_no_valida y no cambia nada.
-                  const n = await api.reconfirmarian(ev.id, { [k]: deLaSolicitud(k) }).catch(() => 0);
-                  if (n > 0 && !(await pedir(t('seReconfirmara', { n })))) return;
-                  const r = await api.pasarAlEvento(fila.id, [k]);
-                  if (r.error === 'fecha_no_valida') setAviso(t('k_fechaNoValida'));
-                  else recargar();
-                }}
-              >
-                {t('k_pasarAlEvento')}
-              </button>
-            </div>
-          ))}
-        </div>
-      )}
-      </Etapa>
-
-      {fila.contestada_en && !cerrada && (
-        <>
-          {/* ¿Quién pone qué? De aquí salen la tabla del documento y las cláusulas de misa */}
-          <Etapa titulo={t('qp_titulo')} abierta={abierta === 'quien'} hecha={sinMarcar === 0}>
-          <p className="hint">{t('qp_sub')}</p>
-          <div className="field" id="tema-misa">
-            <span>{t('p_misa')}</span>
-            <Seg label={t('p_misa')} value={b.misa == null ? undefined : b.misa ? 'si' : 'no'} onChange={(v) => poner({ misa: v === 'si' })} options={[{ v: 'si', label: t('p_si') }, { v: 'no', label: t('p_no') }]} />
-            {efecto('misa')}
-          </div>
-          {GRUPOS.map((g) => {
-            const rs = renglones.filter((r) => r.grupo === g);
-            if (!rs.length) return null;
-            const partes = g === 'sonido' ? rs.filter((r) => (PARTES_SONIDO as readonly string[]).includes(r.id)) : [];
-            const resto = rs.filter((r) => !partes.includes(r));
-            const son = sonMixto ? 'mixto' : quienSonido(b.cubre);
-            return (
-              <div className="stack-xs" key={g}>
-                <h4>{grupoTxt(t, g)}</h4>
-                {g === 'sonido' && rider && Object.keys(rider).length > 0 && <span className="hint">{t('qp_delRider')}</span>}
-                {partes.length > 0 && (
-                  // Las cuatro partes del sonido se contestan juntas; "parte y parte" abre cada una. Se guardan igual, parte por parte.
-                  <div className="renglon-pone" id="tema-sonido">
-                    <span>{t('qp_sonidoQuien')}</span>
-                    <Seg
-                      label={t('qp_sonidoQuien')}
-                      value={son ?? undefined}
-                      onChange={(v) => {
-                        setSonMixto(v === 'mixto');
-                        if (v !== 'mixto') poner({ cubre: { ...b.cubre, ...Object.fromEntries(partes.map((r) => [r.id, v])) } });
-                      }}
-                      options={[
-                        { v: 'organizador', label: t('qp_organizador') },
-                        { v: 'ministerio', label: t('qp_nosotros') },
-                        { v: 'mixto', label: t('qp_mixto') },
-                      ]}
-                    />
-                    {son === 'mixto' && <span className="hint nota-pone">{t('qp_mixtoSub')}</span>}
-                  </div>
-                )}
-                {son === 'mixto' && partes.map(renglon)}
-                {resto.map(renglon)}
-              </div>
-            );
-          })}
-          </Etapa>
-
-          <Etapa
-            titulo={t('k_cotizacion')}
-            abierta={abierta === 'cotizacion'}
-            hecha={!!aceptada}
-            resumen={aceptada && (aceptada.contenido.total != null ? dinero(aceptada.contenido.total) : t('k_conDonativo'))}
-          >
-          <Seg label={t('k_cotizacion')} value={b.modo} onChange={(modo) => poner({ modo })} options={[{ v: 'precio', label: t('k_conPrecio') }, { v: 'donativo', label: t('k_conDonativo') }]} />
-          {b.modo === 'precio' ? (
-            <div className="stack-xs">
-              <div className="grid2">
-                <Field label={t('k_tarifa')}>
-                  <select value={b.tarifa_id ?? ''} onChange={(e) => poner({ tarifa_id: e.target.value || null })}>
-                    <option value="">—</option>
-                    {tarifas.map((x) => (
-                      <option key={x.id} value={x.id}>
-                        {x.nombre}
-                      </option>
-                    ))}
-                  </select>
-                </Field>
-                <Field label={t('k_personas')}>
-                  <input type="number" min={1} value={b.personas ?? ''} onChange={(e) => poner({ personas: e.target.value ? Number(e.target.value) : null })} />
-                </Field>
-              </div>
-              {sug &&
-                ('falta' in sug ? (
-                  <p className="aviso">{t('k_noHayPrecio', { n: sug.falta })}</p>
-                ) : (
-                  <p className="row-between small">
-                    <span>{t('k_sugerido', { x: dinero(sug.total) })}</span>
-                    <button
-                      type="button"
-                      className="link"
-                      onClick={() => {
-                        setTotalTxt(String(sug.total / 100));
-                        poner({ total: sug.total });
-                      }}
-                    >
-                      {t('k_usarSugerido')}
-                    </button>
-                  </p>
-                ))}
-              <Field label={t('k_total')} hint={b.total != null ? dinero(b.total) : t('k_totalSub')}>
-                <input
-                  inputMode="decimal"
-                  value={totalTxt}
-                  onChange={(e) => {
-                    setTotalTxt(e.target.value);
-                    poner({ total: aCentavos(e.target.value) });
-                  }}
-                />
-              </Field>
-              <Field label={t('k_motivo')} hint={t('k_motivoSub')}>
-                <input value={b.motivo} onChange={(e) => poner({ motivo: e.target.value })} />
-              </Field>
-            </div>
-          ) : (
-            <div className="grid2">
-              <Field label={t('k_donativoSugerido')} hint={t('k_opcional')}>
-                <input
-                  inputMode="decimal"
-                  value={donTxt}
-                  onChange={(e) => {
-                    setDonTxt(e.target.value);
-                    poner({ donativo: { cuando: b.donativo?.cuando ?? 'al_terminar', sugerido: aCentavos(e.target.value) } });
-                  }}
-                />
-              </Field>
-              <div className="field">
-                <span>{t('k_entrega')}</span>
-                <Seg
-                  label={t('k_entrega')}
-                  value={b.donativo?.cuando ?? 'al_terminar'}
-                  onChange={(cuando) => poner({ donativo: { sugerido: b.donativo?.sugerido ?? null, cuando } })}
-                  options={[
-                    { v: 'dia_evento', label: cuandoTexto({ cuando: 'dia_evento' }) },
-                    { v: 'al_terminar', label: cuandoTexto({ cuando: 'al_terminar' }) },
-                  ]}
-                />
-              </div>
-            </div>
-          )}
-          <details className="avanzado">
-            <summary>{t('k_viaticos')}</summary>
-            <div className="stack-xs">
-              <p className="hint">{t('k_viaticosSub')}</p>
-              {RUBROS.filter((r) => b.cubre[r] === 'ministerio').map((r) => (
-                <Field key={r} label={t(`rubro_${r}`)}>
-                  <input
-                    inputMode="decimal"
-                    value={viaTxt[r] ?? ''}
-                    onChange={(e) => {
-                      setViaTxt({ ...viaTxt, [r]: e.target.value });
-                      poner({ viaticos: { ...b.viaticos, [r]: aCentavos(e.target.value) ?? undefined } });
-                    }}
-                  />
-                </Field>
-              ))}
-            </div>
-          </details>
-          <Field label={t('k_incluye')}>
-            <textarea value={b.incluye} onChange={(e) => poner({ incluye: e.target.value })} />
-          </Field>
-          <div className="row flexwrap">
-            <button type="button" className="btn" disabled={!precioListo} onClick={() => mandar('cotizacion')}>
-              {t('k_mandarCotizacion')}
-            </button>
-            <button type="button" className="btn ghost" onClick={() => setVista(vista === 'cotizacion' ? '' : 'cotizacion')}>
-              {t('k_vistaPrevia')}
-            </button>
-            {cambiado && (
-              <button type="button" className="btn ghost" onClick={guardarBorrador}>
-                {t('guardar')}
-              </button>
-            )}
-          </div>
-          {vista === 'cotizacion' && <Documento doc={{ tipo: 'cotizacion', numero: siguiente('cotizacion'), huella: '', contenido: cotizacion, firma: null }} marca={marca} />}
-          </Etapa>
-
-          <Etapa
-            titulo={t('k_contrato')}
-            abierta={abierta === 'contrato'}
-            hecha={firmada}
-            resumen={ultimaFirma ? t('k_firmadoEl', { f: fechaCorta(ultimaFirma.aceptado_en?.slice(0, 10) ?? null, null, lang) }) : undefined}
-          >
-          {b.modo === 'precio' && listo.contrato.cuotas.length > 0 && (
-            <div className="stack-xs">
-              {listo.contrato.cuotas.map((q, i) => (
-                <div className="row-between cuota" key={i}>
-                  <span className="small">
-                    {q.porcentaje}% · {cuandoTexto(q)}
-                  </span>
-                  <input
-                    inputMode="decimal"
-                    className="corto"
-                    aria-label={t('k_monto')}
-                    disabled={i === listo.contrato.cuotas.length - 1}
-                    value={cuotaTxt[i] ?? String(q.monto / 100)}
-                    onChange={(e) => setCuotaTxt({ ...cuotaTxt, [i]: e.target.value })}
-                    onBlur={(e) => {
-                      const { [i]: _, ...resto } = cuotaTxt;
-                      setCuotaTxt(resto); // al salir se vuelve a mostrar el monto guardado (o el que no se aceptó se descarta)
-                      const m = aCentavos(e.target.value);
-                      const total = b.total ?? 0;
-                      const otras = listo.contrato.cuotas.reduce((s, x, j) => s + (j === i || j === listo.contrato.cuotas.length - 1 ? 0 : x.monto), 0);
-                      if (m == null || m + otras > total) return;
-                      const nuevas = listo.contrato.cuotas.map((x, j) => (j === i ? { ...x, monto: m } : x));
-                      nuevas[nuevas.length - 1] = { ...nuevas[nuevas.length - 1], monto: total - otras - m };
-                      poner({ contrato: { ...b.contrato, cuotas: nuevas.map((x) => ({ ...x, porcentaje: total ? Math.round((x.monto * 100) / total) : x.porcentaje })) } });
-                    }}
-                  />
-                </div>
-              ))}
-              <span className="hint">{t('k_cuotasSub')}</span>
-            </div>
-          )}
-          {ultimaFirma && (
-            <p className="aviso">
-              {t('k_firmadoEl', { f: fechaCorta(ultimaFirma.aceptado_en?.slice(0, 10) ?? null, null, lang) })} {t('k_firmadoMandar')}
-            </p>
-          )}
-          {pendientes.length > 0 && (
-            <div className="aviso row flexwrap">
-              <span>{t('k_faltaDecidir')}</span>
-              {pendientes.map((x) =>
-                x.id === 'dias' ? (
-                  <b key={x.id}>{x.txt}</b>
-                ) : (
-                  <button type="button" className="link" key={x.id} onClick={() => ir(x.id)}>
-                    {x.txt}
-                  </button>
-                ),
-              )}
-            </div>
-          )}
-          <h4>{t('k_contratoLleva')}</h4>
-          <ul className="lista-clausulas">
-            {solas
-              .filter((x) => x.estado === 'sale' || x.estado === 'quitada')
-              .map(({ clausula: c, estado, razon }) => (
-                <li key={c.id} className={`clausula-estado ${estado}`}>
-                  <span>
-                    <span aria-hidden>{estado === 'sale' ? '✓' : '○'}</span> <b>{c.titulo}</b> <span className="hint">{razon}</span>
-                  </span>{' '}
-                  <button type="button" className="link" onClick={() => (estado === 'sale' ? apagar(c.id) : automatica(c.id))}>
-                    {estado === 'sale' ? t('k_quitar') : t('k_volverAuto')}
-                  </button>
-                </li>
-              ))}
-            {deMano.map(({ clausula: c, estado }) => (
-              <li key={c.id}>
-                <label className="check">
-                  <input type="checkbox" checked={estado === 'sale'} onChange={(e) => (e.target.checked ? ponerla(c.id) : quitarMano(c.id))} />
-                  <span>{c.titulo}</span>
-                </label>
-              </li>
-            ))}
-          </ul>
-          {noVan.length > 0 && (
-            <details className="avanzado">
-              <summary>{t('k_noVan', { n: noVan.length })}</summary>
-              <ul className="lista-clausulas">
-                {noVan.map(({ clausula: c, razon }) => (
-                  <li key={c.id} className="clausula-estado no_sale">
-                    <b>{c.titulo}</b> <span className="hint">{razon}</span>{' '}
-                    <button type="button" className="link" onClick={() => ponerla(c.id)}>
-                      {t('k_ponerla')}
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            </details>
-          )}
-          <p className="hint">{t('a_fijas', { x: fijas.join(' · ') })}</p>
-          <details className="avanzado contrato-vivo">
-            <summary>{t('k_asiVaN', { n: aplican.length })}</summary>
-            <Documento doc={{ tipo: 'contrato', numero: siguiente('contrato'), huella: '', contenido: contratoVivo, firma: null }} marca={marca} />
-          </details>
-          <button type="button" className={ultimaFirma ? 'btn ghost alinear-izq' : 'btn alinear-izq'} disabled={!contrato} onClick={() => mandar('contrato')}>
-            {t('k_mandarContrato')}
+      <nav className="pasos-k" aria-label={t('k_titulo')}>
+        {pasos.map((x) => (
+          <button type="button" key={x.n} className="paso-k" aria-current={paso === x.n ? 'step' : undefined} onClick={() => setPaso(x.n)}>
+            <span className={'pt ' + (hecho[x.n] ? 'pt-ok' : 'pt-opc')} aria-hidden="true">
+              {hecho[x.n] ? <Ico n="check" /> : x.n}
+            </span>
+            {x.txt}
           </button>
-          {!contrato && <span className="hint">{t('k_contratoEspera')}</span>}
-          </Etapa>
-        </>
-      )}
+        ))}
+      </nav>
 
-      {firmada && (
-        <Etapa titulo={t('k_pagos')} abierta={abierta === 'pagos'} hecha={totalK != null && totalK > 0 && recibido >= totalK} resumen={totalK != null ? `${dinero(recibido)} / ${dinero(totalK)}` : undefined}>
-          <Pagos contratacionId={fila.id} pagos={pagos} total={totalK} recibido={recibido} recargar={recargar} />
-        </Etapa>
+      {paso === 1 &&
+        (!fila.contestada_en ? (
+          <div className="stack-sm">
+            <p className="small">{t('k_sinContestar')}</p>
+            {!cerrada && (
+              <>
+                <div className="row flexwrap">
+                  <button type="button" className="btn" onClick={cotizarDirecto}>
+                    {t('k_cotizarDirecto')} <Ico n="flechaDer" />
+                  </button>
+                  <button type="button" className="btn ghost" onClick={() => setLlenar(true)}>
+                    {t('k_llenar')}
+                  </button>
+                </div>
+                <span className="hint">{t('k_cotizarDirectoSub')}</span>
+              </>
+            )}
+            {llenar && <LlenarSolicitud fila={fila} ajustes={ajustes} onCerrar={() => setLlenar(false)} onListo={recargar} />}
+          </div>
+        ) : (
+          <div className="stack-sm">
+            <div className="grupos-solicitud">
+              {GRUPOS_SOLICITUD.map((g) => {
+                const ks = g.llaves.filter((k) => fila.solicitud[k]);
+                if (!ks.length) return null;
+                return (
+                  <div className="grupo-solicitud stack-xs" key={g.titulo}>
+                    <h4>{t(g.titulo)}</h4>
+                    <dl className="respuestas-cliente">
+                      {ks.map((k) => {
+                        const v = fila.solicitud[k]!;
+                        return (
+                          <div key={k}>
+                            <dt>{t(`p_${k}` as never)}</dt>
+                            <dd>{RESP[v] ? t(RESP[v]) : v}</dd>
+                          </div>
+                        );
+                      })}
+                    </dl>
+                  </div>
+                );
+              })}
+            </div>
+            {fila.intenciones && (
+              <p className="nota-privada">
+                <span className="badge">{t('k_privado')}</span> {fila.intenciones}
+              </p>
+            )}
+            {diferencias.map((k) => (
+              <div key={k} className="aviso row-between">
+                <span>{t('k_diferencia', { c: t(k === 'fecha_fin' ? 'p_fecha_fin' : k === 'fecha' ? 'p_fecha' : 'p_lugar') })}</span>
+                <button
+                  type="button"
+                  className="btn ghost"
+                  onClick={async () => {
+                    // R4: igual que al guardar el evento, primero se dice a cuántos se les pedirá reconfirmar (MG-6).
+                    // Una fecha que no se entiende no se puede contar: el servidor contesta fecha_no_valida y no cambia nada.
+                    const n = await api.reconfirmarian(ev.id, { [k]: deLaSolicitud(k) }).catch(() => 0);
+                    if (n > 0 && !(await pedir(t('seReconfirmara', { n })))) return;
+                    const r = await api.pasarAlEvento(fila.id, [k]);
+                    if (r.error === 'fecha_no_valida') setAviso(t('k_fechaNoValida'));
+                    else recargar();
+                  }}
+                >
+                  {t('k_pasarAlEvento')}
+                </button>
+              </div>
+            ))}
+          </div>
+        ))}
+
+      {(paso === 2 || paso === 3) &&
+        (!fila.contestada_en ? (
+          <p className="hint">{t('kp_esperaSolicitud')}</p>
+        ) : cerrada ? (
+          <p className="hint">{t('k_cerrada')}</p>
+        ) : paso === 2 ? (
+          <div className="dos-col-k">
+            {quienPone}
+            {laCotizacion}
+          </div>
+        ) : (
+          elContrato
+        ))}
+
+      {paso === 4 && (
+        <div className="stack-sm">
+          {firmada ? <Pagos contratacionId={fila.id} pagos={pagos} total={totalK} recibido={recibido} recargar={recargar} /> : <p className="hint">{t('kp_pagosAlFirmar')}</p>}
+          <Historial fila={fila} documentos={documentos} pagos={pagos} lang={lang} t={t} />
+        </div>
       )}
 
       <div className="row flexwrap">
@@ -835,34 +981,18 @@ function Trabajo({
           </button>
         )}
       </div>
-
-      <Historial fila={fila} documentos={documentos} pagos={pagos} lang={lang} t={t} />
     </section>
   );
 }
 
-/** Una etapa de la contratación: se pliega con su título (lineamientos 6: aire y líneas finas, sin cajas sobre cajas). */
-function Etapa({ titulo, abierta, hecha, resumen, children }: { titulo: string; abierta: boolean; hecha?: boolean; resumen?: string; children: ReactNode }) {
-  // Una etapa ya hecha se queda en un renglón: ✓, título, resumen y "Ver / Editar".
-  const { t } = useApp();
-  return (
-    <details className={'etapa' + (hecha ? ' hecha' : '')} open={abierta}>
-      <summary>
-        <h3>
-          {hecha && (
-            <span className="pt pt-ok" aria-hidden="true">
-              <Ico n="check" />
-            </span>
-          )}{' '}
-          {titulo}
-        </h3>
-        {hecha && resumen && <span className="etapa-resumen">{resumen}</span>}
-        {hecha && <span className="etapa-ver">{t('verEditar')}</span>}
-      </summary>
-      <div className="stack-sm">{children}</div>
-    </details>
-  );
-}
+const PASO_DE = { solicitud: 1, quien: 2, cotizacion: 2, contrato: 3, pagos: 4 } as const;
+
+/** Las respuestas de la solicitud en tres grupos (paso 1). */
+const GRUPOS_SOLICITUD: { titulo: 'k_g_quien' | 'k_g_evento' | 'k_g_lugar'; llaves: LlaveSolicitud[] }[] = [
+  { titulo: 'k_g_quien', llaves: ['contacto_nombre', 'contacto_cargo', 'contacto_telefono', 'en_nombre_de'] },
+  { titulo: 'k_g_evento', llaves: ['tipo_evento', 'fecha', 'fecha_fin', 'lugar', 'ciudad', 'misa', 'preside', 'tiempo_total', 'asistentes', 'algo_mas'] },
+  { titulo: 'k_g_lugar', llaves: ['sonido_lugar', 'cubre_comidas', 'cubre_hospedaje', 'cubre_transporte'] },
+];
 
 const RESP: Record<string, 'p_si' | 'p_no' | 'p_noSe' | 'p_organizador' | 'p_ministerio'> = {
   si: 'p_si',

@@ -2,7 +2,7 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { ir } from './App';
-import { SeccionContratacion, useDatosContratacion } from './ContratacionEvento';
+import { etiquetaPaso, SeccionContratacion, useDatosContratacion } from './ContratacionEvento';
 import type { CamposBase, DatosMinisterio, EstadoEvento, EventoFila, Historial, Invitacion, Membresia, MinisterioFila } from './api';
 import { cuentaComoVa, estadosSecciones, faltan, fechaCorta, fechaHora, mensajeWhatsApp, ministerioDelEvento, norm, resumen, SECCIONES_EVENTO, siguientePaso, type SeccionEvento, type Siguiente } from './estado';
 import { Field, Ico, Pagina, Seg, useAccion, useApp, useCarga, useConfirmar } from './ui';
@@ -77,6 +77,10 @@ export function EventoPantalla({
     ir(`#/evento/${ev.id}/${s}`);
   };
   const i = SECCIONES_EVENTO.indexOf(sec);
+  // Para "Usar N de comitiva": los músicos que van; si nadie ha dicho que va, los propuestos que no han dicho que no.
+  const tipoDe = new Map(datos.membresias.map((m) => [m.id, m.tipo]));
+  const musicos = invs.filter((x) => x.estado !== 'retirada' && x.estado !== 'declino' && tipoDe.get(x.membresia_id) === 'musico');
+  const nComitiva = musicos.filter((x) => cuentaComoVa(x.estado)).length || musicos.length;
 
   const menu = (
     <div className="side-evento">
@@ -90,6 +94,7 @@ export function EventoPantalla({
             {estados[s] === 'ok' ? <Ico n="check" /> : estados[s] === 'opc' ? '' : '!'}
           </span>
           {t(`sec_${s}`)}
+          {s === 'trato' && kFila && !kFila.cerrada_en && <span className="side-badge">{etiquetaPaso(t, kFila.paso)}</span>}
         </button>
       ))}
       {urlRiders && (
@@ -151,7 +156,7 @@ export function EventoPantalla({
             <Comitiva ev={ev} datos={datos} ministerio={ministerio} recargar={recargar} />
           </div>
         )}
-        {sec === 'trato' && <SeccionContratacion ministerio={ministerio} ev={ev} k={k} recargarEvento={recargar} />}
+        {sec === 'trato' && <SeccionContratacion ministerio={ministerio} ev={ev} k={k} comitiva={nComitiva} recargarEvento={recargar} />}
         {sec === 'datos' && (
           <div className="dos-col">
             <DatosEvento key={ev.version} ev={ev} ministerioId={ministerio.id} recargar={recargar} choque={choqueEn === clave} setChoque={(c) => setChoqueEn(c ? clave : '')} />

@@ -19,16 +19,33 @@ export type Quien = 'organizador' | 'ministerio' | 'no_aplica' | null;
 /** "¿Quién pone qué?": las cinco partes del sonido de Riders (Categoria en app-riders/model.ts), la logística y los renglones propios. */
 export const SONIDO = ['pa', 'consola', 'microfonos', 'cajas', 'backline'] as const;
 export type ParteSonido = (typeof SONIDO)[number];
-/** Las cuatro partes del sonido que se contestan juntas ("parte y parte" las abre); el backline va aparte. */
-export const PARTES_SONIDO = ['pa', 'consola', 'microfonos', 'cajas'] as const;
-/** Quién pone el sonido según las cuatro partes: todas iguales, mezcladas, o sin contestar. Sin cambiar cómo se guarda. */
+/** Quién pone el sonido según sus cinco partes: todas iguales, mezcladas, o sin contestar. Sin cambiar cómo se guarda. */
 export function quienSonido(cubre: Partial<Record<string, Quien>>): 'organizador' | 'ministerio' | 'mixto' | null {
-  const v = PARTES_SONIDO.map((p) => cubre[p] ?? null);
+  const v = SONIDO.map((p) => cubre[p] ?? null);
   if (v.every((x) => x === null)) return null;
   if (v.every((x) => x === 'organizador')) return 'organizador';
   if (v.every((x) => x === 'ministerio')) return 'ministerio';
   return 'mixto';
 }
+
+/** Atajos de viaje: llenan la logística de un toque; cada renglón sigue editable. "Activo" = lo normal del ministerio, o el organizador. */
+export type ViajeAtajo = 'local' | 'tierra' | 'avion';
+export function cubreDeViaje(v: ViajeAtajo, normal: Partial<Record<string, Exclude<Quien, null>>>): Partial<Record<Rubro, Quien>> {
+  const activo = (r: Rubro): Quien => (normal[r] && normal[r] !== 'no_aplica' ? normal[r]! : 'organizador');
+  if (v === 'local') return { comidas: activo('comidas'), hospedaje: 'no_aplica', transporte: 'no_aplica', vuelos: 'no_aplica' };
+  if (v === 'tierra') return { comidas: activo('comidas'), hospedaje: activo('hospedaje'), transporte: activo('transporte'), vuelos: 'no_aplica' };
+  return { comidas: activo('comidas'), hospedaje: activo('hospedaje'), transporte: activo('transporte'), vuelos: activo('vuelos') };
+}
+
+/** Atajos del plan de pagos del contrato; "ministerio" es el plan guardado en Ajustes. */
+export const PLANES_RAPIDOS: Record<'dia_evento' | 'mitad', Cuota[]> = {
+  dia_evento: [{ porcentaje: 100, cuando: 'dia_evento' }],
+  mitad: [
+    { porcentaje: 50, cuando: 'al_firmar' },
+    { porcentaje: 50, cuando: 'dia_evento' },
+  ],
+};
+
 /** Lo que dice el rider del evento (solo se lee). */
 export type QuienPoneRider = Partial<Record<ParteSonido, 'ministerio' | 'lugar'>>;
 export type RenglonPropio = { id: string; nombre: string };
@@ -285,7 +302,7 @@ export const llenar = (texto: string, v: Partial<Record<'cliente' | 'fecha' | 'l
 // ───────────── Borrador, precio y cuotas ─────────────
 
 const quien = (s: string | undefined): Quien => (s === 'organizador' || s === 'ministerio' ? s : null);
-const deRider = (q: 'ministerio' | 'lugar' | undefined): Quien => (q === 'lugar' ? 'organizador' : q === 'ministerio' ? 'ministerio' : null);
+export const deRider = (q: 'ministerio' | 'lugar' | undefined): Quien => (q === 'lugar' ? 'organizador' : q === 'ministerio' ? 'ministerio' : null);
 
 // shortcut: los nombres van en español en los documentos (como los demás textos fijos); la pantalla usa i18n para los fijos.
 const NOMBRE_FIJO: Record<ParteSonido | Rubro, string> = {

@@ -2,6 +2,8 @@
 import { describe, expect, test } from 'vitest';
 import sql from '../../supabase/migrations/0008_clausulas_por_tema.sql?raw';
 import {
+  cubreDeViaje,
+  PLANES_RAPIDOS,
   quienSonido,
   etapaActiva,
   AJUSTES_VACIOS,
@@ -262,12 +264,26 @@ test('la etapa abierta de la contratación es la que toca', () => {
   expect(etapaActiva('firmado', true, 0)).toBe('pagos');
 });
 
-test('el sonido: las cuatro partes iguales son de uno; mezcladas son parte y parte; el backline no cuenta', () => {
-  const todas = (q: 'organizador' | 'ministerio') => ({ pa: q, consola: q, microfonos: q, cajas: q });
+test('el sonido: las cinco partes iguales son de uno; mezcladas o a medias son parte y parte', () => {
+  const todas = (q: 'organizador' | 'ministerio') => ({ pa: q, consola: q, microfonos: q, cajas: q, backline: q });
   expect(quienSonido({})).toBeNull();
   expect(quienSonido(todas('organizador'))).toBe('organizador');
-  expect(quienSonido({ ...todas('ministerio'), backline: 'organizador' })).toBe('ministerio');
+  expect(quienSonido(todas('ministerio'))).toBe('ministerio');
+  expect(quienSonido({ ...todas('ministerio'), backline: 'organizador' })).toBe('mixto');
   expect(quienSonido({ ...todas('organizador'), cajas: 'ministerio' })).toBe('mixto');
-  expect(quienSonido({ pa: 'organizador' })).toBe('mixto'); // a medias: se abre cada renglón para terminar
+  expect(quienSonido({ pa: 'organizador' })).toBe('mixto');
   expect(quienSonido({ ...todas('organizador'), consola: 'no_aplica' })).toBe('mixto');
+});
+
+test('los atajos de viaje: local apaga hospedaje, transporte y vuelos; tierra solo vuelos; avión ninguno', () => {
+  const normal = { comidas: 'ministerio', hospedaje: 'no_aplica' } as const;
+  expect(cubreDeViaje('local', normal)).toEqual({ comidas: 'ministerio', hospedaje: 'no_aplica', transporte: 'no_aplica', vuelos: 'no_aplica' });
+  // "no aplica" como normal no cuenta como activo: un viaje sí necesita hospedaje.
+  expect(cubreDeViaje('tierra', normal)).toEqual({ comidas: 'ministerio', hospedaje: 'organizador', transporte: 'organizador', vuelos: 'no_aplica' });
+  expect(cubreDeViaje('avion', {})).toEqual({ comidas: 'organizador', hospedaje: 'organizador', transporte: 'organizador', vuelos: 'organizador' });
+});
+
+test('los planes rápidos de pago reparten exacto', () => {
+  expect(cuotas(100001, PLANES_RAPIDOS.mitad).map((c) => c.monto)).toEqual([50000, 50001]);
+  expect(cuotas(100001, PLANES_RAPIDOS.dia_evento).map((c) => c.monto)).toEqual([100001]);
 });
