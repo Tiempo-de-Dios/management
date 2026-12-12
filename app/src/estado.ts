@@ -97,6 +97,8 @@ export function leerRuta(hash: string): Ruta {
 }
 
 /** Solo se enlaza una dirección web (http o https); cualquier otra cosa ("javascript:…") no se vuelve link. */
+/** Link de búsqueda de Google Maps para un lugar escrito a mano. */
+export const urlMapa = (lugar: string) => `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(lugar.trim())}`;
 export const urlWeb = (u: string | null | undefined) => (u && /^https?:\/\/\S+$/i.test(u.trim()) ? u.trim() : '');
 
 /** El mensaje que se arma para WhatsApp. */

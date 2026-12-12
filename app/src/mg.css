@@ -106,3 +106,16 @@
 .lista-pagos { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 6px; font-size: 14px; }
 .lista-pagos li { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; border-bottom: 1px solid var(--linea); padding-bottom: 6px; }
 .lista-pagos li.anulado span { text-decoration: line-through; color: var(--tenue); }
+
+/* Etapas de la contratación: plegables con su título; solo la que toca va abierta. */
+.etapa { border-top: 1px solid var(--linea); }
+.etapa > summary { cursor: pointer; list-style: none; display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 52px; }
+.etapa > summary::-webkit-details-marker { display: none; }
+.etapa > summary::after { content: '+'; font: 500 22px/1 var(--mono); color: var(--tenue); }
+.etapa[open] > summary::after { content: '−'; }
+.etapa > .stack-sm { padding: 4px 0 20px; }
+
+/* "Sin respuesta": cada fila abre su evento (lineamientos 6: al pasar el cursor, fondo muy leve). */
+.persona.fila-boton { width: 100%; background: transparent; border: 0; border-bottom: 1px solid var(--linea); color: inherit; text-align: left; font: inherit; padding: 10px 8px; margin: 0 -8px; width: calc(100% + 16px); border-radius: 8px; transition: background 0.25s var(--ease); }
+.persona.fila-boton:hover { background: var(--surface); }
+.nota-evento { white-space: pre-wrap; overflow-wrap: anywhere; }

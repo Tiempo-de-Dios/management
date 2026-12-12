@@ -29,6 +29,7 @@ Aplica las migraciones **en orden**, desde `supabase/migrations/`, con `supabase
 | `0009_quien_pone.sql` | ¿Quién pone qué?: tabla de lo normal en ajustes y `quien_pone` en los documentos |
 | `0010_cambio_solo_si_confirmaron.sql` | "Qué cambió" (fecha, lugar, hora) solo se guarda si alguien ya había confirmado |
 | `0011_arreglos_auditoria.sql` | Arreglos de la auditoría: "Borrar sus datos" choca con un Riders abierto, guardar en un evento borrado es choque, los invitados de un evento borrado se borran, nadie crea invitados en otro ministerio y el mapa viejo se quita al cambiar el lugar |
+| `0012_link_notas.sql` | La página del músico muestra las notas del evento (las que van al rider, nunca las internas) |
 
 **No cargues** `seed.sql` ni `seed-contratacion.sql`: son datos de prueba.
 

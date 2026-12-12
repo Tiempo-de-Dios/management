@@ -174,15 +174,15 @@ export function Tablero({ ministerio }: { ministerio: MinisterioFila }) {
             ) : (
               <div>
                 {sinRespuesta.map(({ e, i }) => (
-                  <div className="persona" key={i.id}>
-                    <div className="quien">
+                  <button type="button" className="persona fila-boton" key={i.id} onClick={() => ir(`#/evento/${e.id}`)}>
+                    <span className="quien">
                       <b>{nombreDe.get(i.membresia_id)}</b>
                       <span>
                         {e.nombre} · {fechaCorta(e.fecha, null, lang) || t('sinFecha')}
                       </span>
-                    </div>
+                    </span>
                     <span className={`estado-chip ${i.estado}`}>{t(`e_${i.estado}`)}</span>
-                  </div>
+                  </button>
                 ))}
               </div>
             )}

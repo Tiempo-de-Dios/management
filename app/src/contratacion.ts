@@ -81,6 +81,15 @@ export type Paso =
   | 'por_contestar' | 'por_cotizar' | 'cotizacion_enviada' | 'cotizacion_aceptada'
   | 'contrato_enviado' | 'firmado' | 'firmado_con_cambio' | 'cerrada';
 
+/** Las etapas de la pantalla de contratación; solo la que toca va abierta (para que en el celular no sea interminable). */
+export type Etapa = 'solicitud' | 'quien' | 'cotizacion' | 'contrato' | 'pagos';
+export function etapaActiva(paso: Paso, contestada: boolean, sinMarcar: number): Etapa {
+  if (!contestada || paso === 'por_contestar') return 'solicitud';
+  if (paso === 'por_cotizar') return sinMarcar > 0 ? 'quien' : 'cotizacion';
+  if (paso === 'cotizacion_enviada' || paso === 'cotizacion_aceptada' || paso === 'contrato_enviado') return 'contrato';
+  return 'pagos';
+}
+
 export type Ajustes = {
   encendida: boolean;
   texto_iva: string;

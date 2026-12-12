@@ -1,7 +1,8 @@
 // La sección "Contratación" dentro del evento (plan, punto 19): solicitud, quién cubre qué, cotización, contrato e historial.
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import type { ContratacionFila, EventoFila, MinisterioFila, Pago, Respuesta } from './api';
 import {
+  etapaActiva,
   aCentavos,
   armarContrato,
   armarCotizacion,
@@ -282,6 +283,11 @@ function Trabajo({
   const [llenar, setLlenar] = useState(false);
   const [vista, setVista] = useState<'' | 'cotizacion'>('');
   const [totalTxt, setTotalTxt] = useState(b.total != null ? String(b.total / 100) : '');
+  const [donTxt, setDonTxt] = useState(b.donativo?.sugerido != null ? String(b.donativo.sugerido / 100) : '');
+  const [viaTxt, setViaTxt] = useState<Partial<Record<Rubro, string>>>(() =>
+    Object.fromEntries(Object.entries(b.viaticos).map(([r, v]) => [r, v != null ? String(v / 100) : ''])),
+  );
+  const [cuotaTxt, setCuotaTxt] = useState<Record<number, string>>({}); // la cuota que se está escribiendo
 
   const poner = (cambios: Partial<Borrador>) => {
     setB((x) => ({ ...x, ...cambios }));
@@ -318,7 +324,17 @@ function Trabajo({
     const agrega = estados.filter((x) => x.estado === 'sale' && toca(x) && !b.contrato.a_mano.includes(x.clausula.id)).map((x) => x.clausula.titulo);
     return agrega.length ? <span className="hint">{t('k_agrega', { x: agrega.join(', ') })}</span> : null;
   };
-  const ir = (x: string) => document.getElementById(`tema-${x}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  const ir = (x: string) => {
+    const el = document.getElementById(`tema-${x}`);
+    el?.closest('details')?.setAttribute('open', '');
+    el?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  };
+  // Se decide al abrir y cada vez que cambia el paso; no mientras se llena (no se cierra lo que estás llenando).
+  const abierta = useMemo(
+    () => etapaActiva(fila.paso, !!fila.contestada_en, renglones.filter((r) => b.cubre[r.id] == null).length),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [fila.paso, fila.contestada_en],
+  );
   const base: Base = { ministerio: ministerio.nombre, clienteNombre: fila.cliente_nombre, solicitud: fila.solicitud, evento: ev, ajustes, borrador: listo };
   const vivos = documentos.filter((d) => !d.reemplazado);
   const aceptada = vivos.find((d) => d.tipo === 'cotizacion' && d.aceptado_en);
@@ -388,8 +404,7 @@ function Trabajo({
         </div>
       )}
 
-      {/* Solicitud */}
-      <h3>{t('k_solicitud')}</h3>
+      <Etapa titulo={t('k_solicitud')} abierta={abierta === 'solicitud'}>
       {!fila.contestada_en ? (
         <div className="stack-xs">
           <p className="small">{t('k_sinContestar')}</p>
@@ -440,11 +455,12 @@ function Trabajo({
           ))}
         </div>
       )}
+      </Etapa>
 
       {fila.contestada_en && !cerrada && (
         <>
           {/* ¿Quién pone qué? De aquí salen la tabla del documento y las cláusulas de misa */}
-          <h3>{t('qp_titulo')}</h3>
+          <Etapa titulo={t('qp_titulo')} abierta={abierta === 'quien'}>
           <p className="hint">{t('qp_sub')}</p>
           <div className="field" id="tema-misa">
             <span>{t('p_misa')}</span>
@@ -499,9 +515,9 @@ function Trabajo({
               </div>
             );
           })}
+          </Etapa>
 
-          {/* Cotización */}
-          <h3>{t('k_cotizacion')}</h3>
+          <Etapa titulo={t('k_cotizacion')} abierta={abierta === 'cotizacion'}>
           <Seg label={t('k_cotizacion')} value={b.modo} onChange={(modo) => poner({ modo })} options={[{ v: 'precio', label: t('k_conPrecio') }, { v: 'donativo', label: t('k_conDonativo') }]} />
           {b.modo === 'precio' ? (
             <div className="stack-xs">
@@ -557,8 +573,11 @@ function Trabajo({
               <Field label={t('k_donativoSugerido')} hint={t('k_opcional')}>
                 <input
                   inputMode="decimal"
-                  defaultValue={b.donativo?.sugerido != null ? String(b.donativo.sugerido / 100) : ''}
-                  onChange={(e) => poner({ donativo: { cuando: b.donativo?.cuando ?? 'al_terminar', sugerido: aCentavos(e.target.value) } })}
+                  value={donTxt}
+                  onChange={(e) => {
+                    setDonTxt(e.target.value);
+                    poner({ donativo: { cuando: b.donativo?.cuando ?? 'al_terminar', sugerido: aCentavos(e.target.value) } });
+                  }}
                 />
               </Field>
               <div className="field">
@@ -581,7 +600,14 @@ function Trabajo({
               <p className="hint">{t('k_viaticosSub')}</p>
               {RUBROS.filter((r) => b.cubre[r] === 'ministerio').map((r) => (
                 <Field key={r} label={t(`rubro_${r}`)}>
-                  <input inputMode="decimal" defaultValue={b.viaticos[r] != null ? String(b.viaticos[r]! / 100) : ''} onChange={(e) => poner({ viaticos: { ...b.viaticos, [r]: aCentavos(e.target.value) ?? undefined } })} />
+                  <input
+                    inputMode="decimal"
+                    value={viaTxt[r] ?? ''}
+                    onChange={(e) => {
+                      setViaTxt({ ...viaTxt, [r]: e.target.value });
+                      poner({ viaticos: { ...b.viaticos, [r]: aCentavos(e.target.value) ?? undefined } });
+                    }}
+                  />
                 </Field>
               ))}
             </div>
@@ -603,13 +629,13 @@ function Trabajo({
             )}
           </div>
           {vista === 'cotizacion' && <Documento doc={{ tipo: 'cotizacion', numero: siguiente('cotizacion'), huella: '', contenido: cotizacion, firma: null }} marca={marca} />}
+          </Etapa>
 
-          {/* Contrato preparado */}
-          <h3>{t('k_contrato')}</h3>
+          <Etapa titulo={t('k_contrato')} abierta={abierta === 'contrato'}>
           {b.modo === 'precio' && listo.contrato.cuotas.length > 0 && (
             <div className="stack-xs">
               {listo.contrato.cuotas.map((q, i) => (
-                <div className="row-between cuota" key={`${i}:${q.monto}`}>
+                <div className="row-between cuota" key={i}>
                   <span className="small">
                     {q.porcentaje}% · {cuandoTexto(q)}
                   </span>
@@ -618,12 +644,15 @@ function Trabajo({
                     className="corto"
                     aria-label={t('k_monto')}
                     disabled={i === listo.contrato.cuotas.length - 1}
-                    defaultValue={String(q.monto / 100)}
+                    value={cuotaTxt[i] ?? String(q.monto / 100)}
+                    onChange={(e) => setCuotaTxt({ ...cuotaTxt, [i]: e.target.value })}
                     onBlur={(e) => {
+                      const { [i]: _, ...resto } = cuotaTxt;
+                      setCuotaTxt(resto); // al salir se vuelve a mostrar el monto guardado (o el que no se aceptó se descarta)
                       const m = aCentavos(e.target.value);
                       const total = b.total ?? 0;
                       const otras = listo.contrato.cuotas.reduce((s, x, j) => s + (j === i || j === listo.contrato.cuotas.length - 1 ? 0 : x.monto), 0);
-                      if (m == null || m + otras > total) return void (e.target.value = String(q.monto / 100));
+                      if (m == null || m + otras > total) return;
                       const nuevas = listo.contrato.cuotas.map((x, j) => (j === i ? { ...x, monto: m } : x));
                       nuevas[nuevas.length - 1] = { ...nuevas[nuevas.length - 1], monto: total - otras - m };
                       poner({ contrato: { ...b.contrato, cuotas: nuevas.map((x) => ({ ...x, porcentaje: total ? Math.round((x.monto * 100) / total) : x.porcentaje })) } });
@@ -692,7 +721,7 @@ function Trabajo({
             </details>
           )}
           <p className="hint">{t('a_fijas', { x: fijas.join(' · ') })}</p>
-          <details className="avanzado contrato-vivo" open>
+          <details className="avanzado contrato-vivo">
             <summary>{t('k_asiVa')}</summary>
             <Documento doc={{ tipo: 'contrato', numero: siguiente('contrato'), huella: '', contenido: contratoVivo, firma: null }} marca={marca} />
           </details>
@@ -700,10 +729,15 @@ function Trabajo({
             {t('k_mandarContrato')}
           </button>
           {!contrato && <span className="hint">{t('k_contratoEspera')}</span>}
+          </Etapa>
         </>
       )}
 
-      {firmada && <Pagos contratacionId={fila.id} pagos={pagos} recargar={recargar} />}
+      {firmada && (
+        <Etapa titulo={t('k_pagos')} abierta={abierta === 'pagos'}>
+          <Pagos contratacionId={fila.id} pagos={pagos} recargar={recargar} />
+        </Etapa>
+      )}
 
       <div className="row flexwrap">
         {!cerrada && !firmada && (
@@ -734,6 +768,18 @@ function Trabajo({
 
       <Historial fila={fila} documentos={documentos} pagos={pagos} lang={lang} t={t} />
     </section>
+  );
+}
+
+/** Una etapa de la contratación: se pliega con su título (lineamientos 6: aire y líneas finas, sin cajas sobre cajas). */
+function Etapa({ titulo, abierta, children }: { titulo: string; abierta: boolean; children: ReactNode }) {
+  return (
+    <details className="etapa" open={abierta}>
+      <summary>
+        <h3>{titulo}</h3>
+      </summary>
+      <div className="stack-sm">{children}</div>
+    </details>
   );
 }
 
@@ -791,7 +837,6 @@ function Pagos({ contratacionId, pagos, recargar }: { contratacionId: string; pa
   return (
     <div className="stack-xs">
       {ventana}
-      <h3>{t('k_pagos')}</h3>
       <p className="hint">{t('k_pagosSub')}</p>
       {pagos.length === 0 ? (
         <p className="small muted">{t('k_sinPagos')}</p>

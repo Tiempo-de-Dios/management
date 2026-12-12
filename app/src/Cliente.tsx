@@ -23,6 +23,7 @@ export function Cliente({ token }: { token: string }) {
   const [enNombreDe, setEnNombreDe] = useState('');
   const [trazo, setTrazo] = useState<[number, number][][] | null>(null);
   const guardado = useRef('');
+  const [guardoAlgo, setGuardoAlgo] = useState(false); // para "Borrador guardado": solo tras un guardado de esta visita
   const [vuelta, setVuelta] = useState(0); // cada recarga empieza la firma de cero
 
   const cargar = useCallback(() => {
@@ -70,8 +71,10 @@ export function Cliente({ token }: { token: string }) {
     if (clave === guardado.current) return;
     try {
       const r = await api.clienteGuardar(token, v.solicitud, v.intenciones, v.acepta);
-      if (r.ok) guardado.current = clave;
-      else tras(r);
+      if (r.ok) {
+        guardado.current = clave;
+        setGuardoAlgo(true);
+      } else tras(r);
     } catch {
       setAviso('m_noSeGuardo');
     }
@@ -141,6 +144,11 @@ export function Cliente({ token }: { token: string }) {
             {t('c_enviar')}
           </button>
           {faltaAceptar(resp) && <span className="hint">{t('c_faltaAceptar')}</span>}
+          {guardoAlgo && JSON.stringify([resp.solicitud, resp.intenciones, resp.acepta]) === guardado.current && (
+            <span className="hint" role="status">
+              ✓ {t('c_borradorGuardado')}
+            </span>
+          )}
         </section>
       )}
 
@@ -181,7 +189,8 @@ export function Cliente({ token }: { token: string }) {
           </div>
         </section>
       );
-    const listo = !!trazo && nombre.trim() && enNombreDe.trim();
+    const faltan = [!nombre.trim() && t('c_faltaNombre'), !enNombreDe.trim() && t('c_faltaEnNombreDe'), !trazo && t('c_faltaTrazo')].filter(Boolean);
+    const listo = faltan.length === 0;
     return (
       <section className="stack-sm">
         <h2>{t('c_contrato', { n: d.numero })}</h2>
@@ -203,6 +212,7 @@ export function Cliente({ token }: { token: string }) {
         >
           {t('c_acepto')}
         </button>
+        {!listo && <span className="hint">{t('c_faltaFirmar', { x: faltan.join(', ') })}</span>}
       </section>
     );
   }

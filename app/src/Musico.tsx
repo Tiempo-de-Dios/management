@@ -2,7 +2,7 @@
 // La página muestra solo nombres; nunca respuestas, notas ni teléfonos de otros.
 import { useEffect, useState } from 'react';
 import type { Abierto, EstadoInv } from './api';
-import { esError, fechaCorta, idiomaDelTelefono, textoCambio, textoMiRespuesta } from './estado';
+import { esError, fechaCorta, idiomaDelTelefono, textoCambio, textoMiRespuesta, urlMapa } from './estado';
 import { makeT, type Lang } from './i18n';
 import { useApp } from './ui';
 
@@ -123,10 +123,20 @@ export function Musico({ tipo, token }: { tipo: 'grupo' | 'personal'; token: str
         <h1>{e.nombre}</h1>
         <div className="datos">
           {e.fecha && <span>{fechaCorta(e.fecha, e.fechaFin, lang)}</span>}
-          {e.lugar && <span>{e.lugar}</span>}
+          {e.lugar && (
+            <a href={urlMapa(e.lugar)} target="_blank" rel="noopener noreferrer" aria-label={t('m_mapa', { l: e.lugar })}>
+              {e.lugar} ↗
+            </a>
+          )}
           {e.horaLlegada && <span>{t('m_llegada', { h: e.horaLlegada })}</span>}
         </div>
       </div>
+      {e.notas && (
+        <section className="stack-xs">
+          <h2>{t('m_notas')}</h2>
+          <p className="nota-evento">{e.notas}</p>
+        </section>
+      )}
       {cambios.length > 0 && (
         <div className="aviso stack-xs">
           {cambios.map((c) => (

@@ -12,6 +12,7 @@ export function Entrar({ alEntrar }: { alEntrar: () => void }) {
   const { t, api, lang, setLang } = useApp();
   const [correo, setCorreo] = useState('');
   const [enviado, setEnviado] = useState('');
+  const [reenviado, setReenviado] = useState(false);
   const accion = useAccion();
 
   const entrar = (c: string) =>
@@ -57,7 +58,18 @@ export function Entrar({ alEntrar }: { alEntrar: () => void }) {
               </button>
             </div>
           ) : enviado ? (
-            <p className="aviso-version">{t('revisaCorreo', { c: enviado })}</p>
+            <div className="stack-sm">
+              <p className="aviso-version">{t('revisaCorreo', { c: enviado })}</p>
+              {reenviado && <p className="hint" role="status">{t('reenviado')}</p>}
+              <div className="row flexwrap">
+                <button type="button" className="btn ghost" disabled={accion.guardando} onClick={() => (setEnviado(''), setReenviado(false))}>
+                  {t('corregirCorreo')}
+                </button>
+                <button type="button" className="btn ghost" disabled={accion.guardando} onClick={async () => setReenviado(await entrar(enviado))}>
+                  {t('reenviar')}
+                </button>
+              </div>
+            </div>
           ) : (
             <form
               className="stack-sm"

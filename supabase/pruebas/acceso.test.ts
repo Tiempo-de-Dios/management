@@ -366,6 +366,11 @@ describe('el link del músico (service_role)', () => {
     expect(r.r.comitiva.map((c) => c.nombre)).toEqual(['Juan R.', 'Juan P.', 'Ana', 'Luis']); // Pedro está retirado
     expect(r.r.evento.horaLlegada).toBe('17:00');
     expect(JSON.stringify(r.r)).not.toMatch(/5551111111|llego tarde|confirmo/);
+    // Las notas del evento sí van (las del rider); las internas nunca.
+    await db.query(`update eventos set notas = 'Entrada por la puerta 3', notas_internas = 'secreto interno' where id = $1`, [EV_A1]);
+    const n = await uno<{ r: { evento: { notas: string | null } } }>('select link_abrir($1) r', [EV_A1]);
+    expect(n.r.evento.notas).toBe('Entrada por la puerta 3');
+    expect(JSON.stringify(n.r)).not.toMatch(/secreto interno/);
     expect((await filas(db, 'select * from historial_invitacion')).length).toBe(hAntes);
   });
 

@@ -2,6 +2,7 @@
 import { describe, expect, test } from 'vitest';
 import sql from '../../supabase/migrations/0008_clausulas_por_tema.sql?raw';
 import {
+  etapaActiva,
   AJUSTES_VACIOS,
   armarContrato,
   armarCotizacion,
@@ -249,4 +250,13 @@ describe('quién pone qué', () => {
     const c = { ...armarCotizacion(base(nuevo())), quien_pone: undefined, cubre_cliente: ['comidas' as const] };
     expect(lineasDe(c).map((l) => l.texto)).toContain('El cliente cubre: comidas.');
   });
+});
+
+test('la etapa abierta de la contratación es la que toca', () => {
+  expect(etapaActiva('por_contestar', false, 3)).toBe('solicitud');
+  expect(etapaActiva('por_cotizar', true, 2)).toBe('quien');
+  expect(etapaActiva('por_cotizar', true, 0)).toBe('cotizacion');
+  expect(etapaActiva('cotizacion_enviada', true, 0)).toBe('contrato');
+  expect(etapaActiva('contrato_enviado', true, 0)).toBe('contrato');
+  expect(etapaActiva('firmado', true, 0)).toBe('pagos');
 });

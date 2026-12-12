@@ -113,7 +113,7 @@ export type CamposBase = Partial<
 /** Lo que la página del músico recibe al abrir su link. */
 export interface Abierto {
   ministerio: { id: string; nombre: string };
-  evento: { nombre: string; fecha: string | null; fechaFin: string | null; lugar: string; horaLlegada: string | null };
+  evento: { nombre: string; fecha: string | null; fechaFin: string | null; lugar: string; horaLlegada: string | null; notas?: string | null };
   cambioAnterior: CambioAnterior | null;
   comitiva: { membresiaId: string; nombre: string; instrumento: string }[];
   elegido?: string | null;

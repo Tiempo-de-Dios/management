@@ -1,7 +1,7 @@
 // Archivo 24 del plan: los cálculos puros de Management.
 import { describe, expect, test } from 'vitest';
 import { camposParaGuardar, type Invitacion, type Membresia, type Puesto } from './api';
-import { faltan, fechaCorta, fechaHora, hoyLocal, idiomaDelTelefono, leerRuta, mensajeWhatsApp, ministerioDelEvento, resumen, textoCambio, textoMiRespuesta, urlWeb } from './estado';
+import { faltan, fechaCorta, fechaHora, hoyLocal, idiomaDelTelefono, leerRuta, mensajeWhatsApp, ministerioDelEvento, resumen, textoCambio, textoMiRespuesta, urlMapa, urlWeb } from './estado';
 
 const mem = (id: string, instrumento: string): Membresia => ({
   id,
@@ -121,4 +121,8 @@ test('el aviso de privacidad solo se enlaza si es una dirección web', () => {
   expect(urlWeb('tiempodedios.mx')).toBe('');
   expect(urlWeb('')).toBe('');
   expect(urlWeb(null)).toBe('');
+});
+
+test('el lugar se abre en Google Maps', () => {
+  expect(urlMapa(' Auditorio Centro, Querétaro ')).toBe('https://www.google.com/maps/search/?api=1&query=Auditorio%20Centro%2C%20Quer%C3%A9taro');
 });
