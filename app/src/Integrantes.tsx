@@ -14,7 +14,6 @@ export function Integrantes({ ministerio }: { ministerio: MinisterioFila }) {
 
   return (
     <Pagina
-      area="sea"
       tag={t('integrantesTag')}
       titulo={ministerio.nombre}
       acciones={

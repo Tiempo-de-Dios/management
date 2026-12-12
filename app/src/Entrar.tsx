@@ -22,7 +22,7 @@ export function Entrar({ alEntrar }: { alEntrar: () => void }) {
     });
 
   return (
-    <div className="pagina area-flame">
+    <div className="pagina">
       <header className="band">
         <div className="wrap band-in">
           <div className="row-between">
@@ -89,7 +89,7 @@ export function SinMinisterio({ alCrear }: { alCrear: () => void }) {
   const [nombre, setNombre] = useState('');
   const accion = useAccion();
   return (
-    <div className="pagina area-flame">
+    <div className="pagina">
       <header className="band">
         <div className="wrap band-in">
           <span className="area-tag">{t('app')}</span>

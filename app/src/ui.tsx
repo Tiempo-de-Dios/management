@@ -14,11 +14,8 @@ export interface Ctx {
 export const AppCtx = createContext<Ctx>(null as unknown as Ctx);
 export const useApp = () => useContext(AppCtx);
 
-export type Area = 'flame' | 'sea' | 'rosa' | 'sol' | 'baby' | 'lav';
-
-/** Una página con su banda (manual TdD 4.1): fondo Night, borde del color de área, etiqueta, título y datos. */
+/** Una página con su encabezado (lineamientos TdD 5.2): etiqueta y título a la izquierda; datos y acciones a la derecha. */
 export function Pagina({
-  area,
   tag,
   titulo,
   sub,
@@ -26,7 +23,6 @@ export function Pagina({
   volver,
   children,
 }: {
-  area: Area;
   tag: string;
   titulo: ReactNode;
   sub?: ReactNode;
@@ -35,24 +31,26 @@ export function Pagina({
   children: ReactNode;
 }) {
   return (
-    <div className={`pagina area-${area}`}>
+    <div className="pagina">
       <header className="band">
         <div className="wrap band-in">
-          <div className="band-arriba">
-            {volver && (
-              <button type="button" className="band-volver" onClick={volver.onClick}>
-                <Ico n="flechaIzq" /> {volver.texto}
-              </button>
-            )}
-            <span className="area-tag">{tag}</span>
-          </div>
-          <div className="band-fila">
-            <div className="band-titulo">
-              {typeof titulo === 'string' ? <h1>{titulo}</h1> : titulo}
-              {sub && <div className="band-sub">{sub}</div>}
+          <div className="band-titulo">
+            <div className="band-arriba">
+              {volver && (
+                <button type="button" className="band-volver" onClick={volver.onClick}>
+                  <Ico n="flechaIzq" /> {volver.texto}
+                </button>
+              )}
+              <span className="eyebrow">{tag}</span>
             </div>
-            {acciones && <div className="band-acciones">{acciones}</div>}
+            {typeof titulo === 'string' ? <h1>{titulo}</h1> : titulo}
           </div>
+          {(sub || acciones) && (
+            <div className="band-lado">
+              {sub && <div className="band-sub">{sub}</div>}
+              {acciones && <div className="band-acciones">{acciones}</div>}
+            </div>
+          )}
         </div>
       </header>
       <main className="wrap contenido">{children}</main>

@@ -38,7 +38,7 @@ export function AjustesContratacion({ ministerio }: { ministerio: MinisterioFila
     [ministerio.id],
   );
   return (
-    <Pagina area="sol" tag={t('ajustesTag')} titulo={t('ajustesContratacion')}>
+    <Pagina tag={t('ajustesTag')} titulo={t('ajustesContratacion')}>
       {error && <p className="aviso">{t('error', { m: error })}</p>}
       {!datos ? (
         <p className="muted">{t('cargando')}</p>

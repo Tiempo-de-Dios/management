@@ -23,7 +23,7 @@ export function Tablero({ ministerio }: { ministerio: MinisterioFila }) {
 
   if (error)
     return (
-      <Pagina area="flame" tag={t('tableroTag')} titulo={ministerio.nombre}>
+      <Pagina tag={t('tableroTag')} titulo={ministerio.nombre}>
         <p className="aviso">{t('error', { m: error })}</p>
         <button type="button" className="btn" onClick={recargar}>
           {t('reintentar')}
@@ -43,7 +43,6 @@ export function Tablero({ ministerio }: { ministerio: MinisterioFila }) {
 
   return (
     <Pagina
-      area="flame"
       tag={t('tableroTag')}
       titulo={ministerio.nombre}
       acciones={

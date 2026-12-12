@@ -1,0 +1,34 @@
+/* Tokens de Tiempo de Dios (Lineamientos de diseño v1.0, sección 2).
+   Es la copia que comparten las apps: no se le agrega nada propio de Riders. */
+:root {
+  /* Color */
+  --night: #1B1C1A;
+  --flame: #FF3D1A;
+  --crema: #FEF9ED;
+
+  /* Color para datos (nunca en botones ni títulos) */
+  --baby-blue: #98D5E0;
+  --deep-sea: #457A7F;
+  --sol: #F2B33D;
+  --lavanda: #7E5BD0;
+  --rosa: #D9558E;
+
+  /* Movimiento */
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+
+  /* Espacio */
+  --m: clamp(16px, 3vw, 40px);
+  --bloque: clamp(40px, 6vw, 96px);
+}
+
+/* Superficies: cada una define su texto secundario y sus líneas */
+.noche { background: var(--night); color: #fff; --tenue: rgba(255,255,255,0.68); --linea: rgba(255,255,255,0.18); }
+.crema { background: var(--crema); color: var(--night); --tenue: rgba(27,28,26,0.64); --linea: rgba(27,28,26,0.16); }
+.bn { filter: grayscale(1) contrast(1.08); }
+
+:focus-visible { outline: 2px solid var(--flame); outline-offset: 4px; border-radius: 4px; }
+::selection { background: var(--flame); color: #fff; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
+}

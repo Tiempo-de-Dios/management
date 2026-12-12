@@ -62,7 +62,6 @@ export function EventoPantalla({
 
   return (
     <Pagina
-      area="flame"
       tag={t('eventoTag')}
       volver={{ texto: t('volverEventos'), onClick: () => ir('#/') }}
       titulo={ev.nombre || t('nuevoEvento')}
@@ -473,7 +472,7 @@ function Puestos({ ev, datos, recargar }: { ev: EventoFila; datos: DatosMinister
         <div className="persona" key={p.id}>
           <div className="quien">
             <b>{p.instrumento_funcion}</b>
-            {falta.get(p.instrumento_funcion) ? <span className="falta" style={{ color: 'var(--flame)' }}>{t('faltaX', { x: falta.get(p.instrumento_funcion)! })}</span> : <span>✓</span>}
+            {falta.get(p.instrumento_funcion) ? <span className="falta">{t('faltaX', { x: falta.get(p.instrumento_funcion)! })}</span> : <span>✓</span>}
           </div>
           <div className="acciones">
             <button type="button" className="btn xs ghost" disabled={p.cantidad <= 1 || accion.guardando} onClick={hacer(() => api.cambiarPuesto(p.id, p.cantidad - 1))} aria-label="−">
@@ -533,7 +532,7 @@ function Pendientes({ ev, datos, recargar }: { ev: EventoFila; datos: DatosMinis
               disabled={accion.guardando}
               onChange={() => hacer(() => api.cambiarPendiente(p.id, { hecho: !p.hecho }))}
             />
-            <span style={p.hecho ? { textDecoration: 'line-through', color: 'var(--muted)' } : undefined}>{p.texto}</span>
+            <span style={p.hecho ? { textDecoration: 'line-through', color: 'var(--tenue)' } : undefined}>{p.texto}</span>
           </label>
           <select
             className="sel-min"

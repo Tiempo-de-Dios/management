@@ -107,8 +107,8 @@ export function Cliente({ token }: { token: string }) {
 
   return (
     <div className="musico">
-      <div className="cab" style={marca.principal ? { borderBottomColor: marca.principal } : undefined}>
-        <span className="area-tag" style={{ ['--area' as string]: marca.principal ?? 'var(--flame)' }}>
+      <div className="cab">
+        <span className="eyebrow" style={marca.principal ? { color: marca.principal } : undefined}>
           {a.ministerio.nombre}
         </span>
         <h1>{t('c_titulo')}</h1>

@@ -117,7 +117,7 @@ export function Musico({ tipo, token }: { tipo: 'grupo' | 'personal'; token: str
   return (
     <div className="musico">
       <div className="cab">
-        <span className="area-tag" style={{ ['--area' as string]: 'var(--flame)' }}>
+        <span className="eyebrow">
           {ministerio.nombre}
         </span>
         <h1>{e.nombre}</h1>

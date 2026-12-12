@@ -105,10 +105,10 @@ function ConCuenta({ ruta }: { ruta: Exclude<Ruta, { v: 'musico' } | { v: 'clien
     ir('#/');
   };
   const secciones = [
-    { v: 'eventos', h: '#/', c: 'var(--flame)', ico: 'eventos', txt: t('eventos') },
-    { v: 'integrantes', h: '#/integrantes', c: 'var(--sea)', ico: 'integrantes', txt: t('integrantes') },
-    { v: 'coordinadores', h: '#/coordinadores', c: 'var(--lav)', ico: 'llave', txt: t('coordinadores') },
-    { v: 'ajustes', h: '#/ajustes', c: 'var(--sol)', ico: 'ajustes', txt: t('ajustes') },
+    { v: 'eventos', h: '#/', ico: 'eventos', txt: t('eventos') },
+    { v: 'integrantes', h: '#/integrantes', ico: 'integrantes', txt: t('integrantes') },
+    { v: 'coordinadores', h: '#/coordinadores', ico: 'llave', txt: t('coordinadores') },
+    { v: 'ajustes', h: '#/ajustes', ico: 'ajustes', txt: t('ajustes') },
   ] as const;
   const activa = ruta.v === 'evento' ? 'eventos' : ruta.v;
   const salir = async () => {
@@ -140,7 +140,7 @@ function ConCuenta({ ruta }: { ruta: Exclude<Ruta, { v: 'musico' } | { v: 'clien
         </div>
         <nav className="areanav">
           {secciones.map((s) => (
-            <button key={s.v} type="button" style={{ ['--c' as string]: s.c }} aria-current={activa === s.v ? 'page' : undefined} onClick={() => ir(s.h)}>
+            <button key={s.v} type="button" aria-current={activa === s.v ? 'page' : undefined} onClick={() => ir(s.h)}>
               <span className="ic">
                 <Ico n={s.ico} />
               </span>
@@ -189,7 +189,7 @@ function ConCuenta({ ruta }: { ruta: Exclude<Ruta, { v: 'musico' } | { v: 'clien
         </div>
         <nav className="barramovil">
           {secciones.map((s) => (
-            <button key={s.v} type="button" style={{ ['--c' as string]: s.c }} aria-current={activa === s.v ? 'page' : undefined} onClick={() => ir(s.h)}>
+            <button key={s.v} type="button" aria-current={activa === s.v ? 'page' : undefined} onClick={() => ir(s.h)}>
               <span className="ic">
                 <Ico n={s.ico} />
               </span>

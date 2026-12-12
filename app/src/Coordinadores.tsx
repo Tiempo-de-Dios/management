@@ -12,7 +12,7 @@ export function Coordinadores({ ministerio }: { ministerio: MinisterioFila }) {
   const esLider = ministerio.rol === 'lider';
 
   return (
-    <Pagina area="lav" tag={t('coordinadoresTag')} titulo={ministerio.nombre} sub={<span>{t('coordinadoresSub')}</span>}>
+    <Pagina tag={t('coordinadoresTag')} titulo={ministerio.nombre} sub={<span>{t('coordinadoresSub')}</span>}>
       <div className="stack" style={{ maxWidth: 640 }}>
         {ventana}
         {error && <p className="aviso">{t('error', { m: error })}</p>}
