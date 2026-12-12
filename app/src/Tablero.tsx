@@ -3,7 +3,9 @@ import { useState } from 'react';
 import { ir } from './App';
 import type { ContratacionFila, EstadoEvento, MinisterioFila } from './api';
 import { etiquetaPaso, LinkCliente, LlenarSolicitud, NuevaContratacion } from './ContratacionEvento';
-import { faltan, fechaCorta, resumen } from './estado';
+import { copiar } from './Evento';
+import { faltan, fechaCorta, resumen, siguientePaso, type Siguiente } from './estado';
+import type { T } from './i18n';
 import { Field, Ico, Pagina, Seg, useApp, useCarga, useConfirmar, useEscape, Vacio } from './ui';
 
 type Filtro = 'todos' | EstadoEvento;
@@ -137,7 +139,7 @@ export function Tablero({ ministerio }: { ministerio: MinisterioFila }) {
                 const pend = datos.pendientes.filter((p) => p.evento_id === e.id && !p.hecho).length;
                 const avisos = datos.avisos.filter((a) => a.evento_id === e.id).length;
                 const kc = kDe.get(e.id);
-                const confirmalo = kc && (kc.paso === 'firmado' || kc.paso === 'firmado_con_cambio') && e.estado === 'tentativo';
+                const sig = textoSiguiente(t, siguientePaso(e, invs, falta, avisos, kc));
                 return (
                   <button key={e.id} type="button" className={'ev-card' + (e.estado === 'cancelado' ? ' cancelado' : '')} onClick={() => ir(`#/evento/${e.id}`)}>
                     <div className="row-between">
@@ -148,10 +150,10 @@ export function Tablero({ ministerio }: { ministerio: MinisterioFila }) {
                       </span>
                     </div>
                     <span className="ev-nombre">{e.nombre || t('nuevoEvento')}</span>
+                    {sig && <span className="ev-siguiente">→ {sig}</span>}
                     <div className="ev-datos">
                       {e.lugar && <span>{e.lugar}</span>}
                       {kc?.anticipo_sin_anotar && <span className="alerta">{t('k_anticipo')}</span>}
-                      {confirmalo && <span className="alerta">{t('k_confirmalo')}</span>}
                       {r.propuestos > 0 && <span>{t('vanDe', { n: r.van, t: r.propuestos })}</span>}
                       {r.sinContestar > 0 && <span>{t('sinContestarN', { n: r.sinContestar })}</span>}
                       {r.porReconfirmar > 0 && <span className="alerta">{t('porReconfirmarN', { n: r.porReconfirmar })}</span>}
@@ -174,15 +176,17 @@ export function Tablero({ ministerio }: { ministerio: MinisterioFila }) {
             ) : (
               <div>
                 {sinRespuesta.map(({ e, i }) => (
-                  <button type="button" className="persona fila-boton" key={i.id} onClick={() => ir(`#/evento/${e.id}`)}>
-                    <span className="quien">
+                  <div className="persona" key={i.id}>
+                    {/* La comitiva del evento se abre filtrada en lo que falta. */}
+                    <button type="button" className="quien boton-quien" onClick={() => ir(`#/evento/${e.id}/equipo`)}>
                       <b>{nombreDe.get(i.membresia_id)}</b>
                       <span>
                         {e.nombre} · {fechaCorta(e.fecha, null, lang) || t('sinFecha')}
                       </span>
-                    </span>
+                    </button>
                     <span className={`estado-chip ${i.estado}`}>{t(`e_${i.estado}`)}</span>
-                  </button>
+                    <CopiarLinkPersonal invitacionId={i.id} />
+                  </div>
                 ))}
               </div>
             )}
@@ -256,5 +260,40 @@ function NuevoEvento({ ministerioId, onCerrar }: { ministerioId: string; onCerra
         </div>
       </form>
     </div>
+  );
+}
+
+/** El renglón corto de "siguiente paso" en la tarjeta del evento; nada si ya está en orden. */
+function textoSiguiente(t: T, s: Siguiente): string {
+  if (s.k === 'cotizar') return t('sp_corto_cotizar');
+  if (s.k === 'confirmar_evento') return t('sp_corto_confirmar');
+  if (s.k === 'sin_comitiva') return t('sp_corto_sinComitiva');
+  if (s.k === 'avisos') return t('sp_corto_avisos');
+  if (s.k !== 'faltan') return '';
+  if (s.puestos.length) return t('faltaX', { x: s.puestos.map((f) => (f.faltan > 1 ? `${f.instrumento} ×${f.faltan}` : f.instrumento)).join(', ') });
+  return [s.sinContestar ? t('sinContestarN', { n: s.sinContestar }) : '', s.porReconfirmar ? t('porReconfirmarN', { n: s.porReconfirmar }) : ''].filter(Boolean).join(' · ');
+}
+
+function CopiarLinkPersonal({ invitacionId }: { invitacionId: string }) {
+  const { t, api } = useApp();
+  const [copiado, setCopiado] = useState(false);
+  const [error, setError] = useState(false);
+  return (
+    <button
+      type="button"
+      className="btn xs ghost"
+      title={error ? t('m_noSeGuardo') : undefined}
+      onClick={async () => {
+        try {
+          setCopiado(await copiar(await api.linkPersonal(invitacionId)));
+          setError(false);
+          setTimeout(() => setCopiado(false), 1500);
+        } catch {
+          setError(true);
+        }
+      }}
+    >
+      <Ico n={error ? 'alerta' : 'copiar'} /> {copiado ? t('copiado') : t('linkPersonal')}
+    </button>
   );
 }

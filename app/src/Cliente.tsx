@@ -24,6 +24,7 @@ export function Cliente({ token }: { token: string }) {
   const [trazo, setTrazo] = useState<[number, number][][] | null>(null);
   const guardado = useRef('');
   const [guardoAlgo, setGuardoAlgo] = useState(false); // para "Borrador guardado": solo tras un guardado de esta visita
+  const [guardando, setGuardando] = useState(false);
   const [vuelta, setVuelta] = useState(0); // cada recarga empieza la firma de cero
 
   const cargar = useCallback(() => {
@@ -69,6 +70,7 @@ export function Cliente({ token }: { token: string }) {
   const guardar = async (v: Respuestas) => {
     const clave = JSON.stringify([v.solicitud, v.intenciones, v.acepta]);
     if (clave === guardado.current) return;
+    setGuardando(true);
     try {
       const r = await api.clienteGuardar(token, v.solicitud, v.intenciones, v.acepta);
       if (r.ok) {
@@ -77,6 +79,8 @@ export function Cliente({ token }: { token: string }) {
       } else tras(r);
     } catch {
       setAviso('m_noSeGuardo');
+    } finally {
+      setGuardando(false);
     }
   };
 
@@ -144,11 +148,9 @@ export function Cliente({ token }: { token: string }) {
             {t('c_enviar')}
           </button>
           {faltaAceptar(resp) && <span className="hint">{t('c_faltaAceptar')}</span>}
-          {guardoAlgo && JSON.stringify([resp.solicitud, resp.intenciones, resp.acepta]) === guardado.current && (
-            <span className="hint" role="status">
-              ✓ {t('c_borradorGuardado')}
-            </span>
-          )}
+          <span className="hint" role="status">
+            {guardando ? t('c_guardando') : guardoAlgo && JSON.stringify([resp.solicitud, resp.intenciones, resp.acepta]) === guardado.current ? `● ${t('c_borradorGuardado')}` : ''}
+          </span>
         </section>
       )}
 

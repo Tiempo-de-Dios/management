@@ -19,6 +19,16 @@ export type Quien = 'organizador' | 'ministerio' | 'no_aplica' | null;
 /** "¿Quién pone qué?": las cinco partes del sonido de Riders (Categoria en app-riders/model.ts), la logística y los renglones propios. */
 export const SONIDO = ['pa', 'consola', 'microfonos', 'cajas', 'backline'] as const;
 export type ParteSonido = (typeof SONIDO)[number];
+/** Las cuatro partes del sonido que se contestan juntas ("parte y parte" las abre); el backline va aparte. */
+export const PARTES_SONIDO = ['pa', 'consola', 'microfonos', 'cajas'] as const;
+/** Quién pone el sonido según las cuatro partes: todas iguales, mezcladas, o sin contestar. Sin cambiar cómo se guarda. */
+export function quienSonido(cubre: Partial<Record<string, Quien>>): 'organizador' | 'ministerio' | 'mixto' | null {
+  const v = PARTES_SONIDO.map((p) => cubre[p] ?? null);
+  if (v.every((x) => x === null)) return null;
+  if (v.every((x) => x === 'organizador')) return 'organizador';
+  if (v.every((x) => x === 'ministerio')) return 'ministerio';
+  return 'mixto';
+}
 /** Lo que dice el rider del evento (solo se lee). */
 export type QuienPoneRider = Partial<Record<ParteSonido, 'ministerio' | 'lugar'>>;
 export type RenglonPropio = { id: string; nombre: string };

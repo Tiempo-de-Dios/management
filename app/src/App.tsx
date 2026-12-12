@@ -1,5 +1,5 @@
 // Management: entrar, elegir ministerio y las secciones. La página del músico (#/r/… y #/p/…) no pide cuenta.
-import { useEffect, useMemo, useState } from 'react';
+import { Fragment, useEffect, useMemo, useState } from 'react';
 import type { Api, MinisterioFila, Sesion } from './api';
 import { AjustesContratacion } from './AjustesContratacion';
 import { Cliente } from './Cliente';
@@ -140,12 +140,16 @@ function ConCuenta({ ruta }: { ruta: Exclude<Ruta, { v: 'musico' } | { v: 'clien
         </div>
         <nav className="areanav">
           {secciones.map((s) => (
-            <button key={s.v} type="button" aria-current={activa === s.v ? 'page' : undefined} onClick={() => ir(s.h)}>
-              <span className="ic">
-                <Ico n={s.ico} />
-              </span>
-              {s.txt}
-            </button>
+            <Fragment key={s.v}>
+              <button type="button" aria-current={activa === s.v && ruta.v !== 'evento' ? 'page' : undefined} onClick={() => ir(s.h)}>
+                <span className="ic">
+                  <Ico n={s.ico} />
+                </span>
+                {s.txt}
+              </button>
+              {/* El evento abierto pone aquí sus secciones (D-105 de Riders). */}
+              {s.v === 'eventos' && ruta.v === 'evento' && <div id="side-evento-slot" />}
+            </Fragment>
           ))}
         </nav>
         <Pie sesion={sesion} salir={salir} />
@@ -164,7 +168,7 @@ function ConCuenta({ ruta }: { ruta: Exclude<Ruta, { v: 'musico' } | { v: 'clien
           ) : (
             <span className="nombre-min">{actual.nombre}</span>
           )}
-          <button type="button" className="btn-tema" onClick={salir} aria-label={t('salir')} title={t('salir')}>
+          <button type="button" className="btn ghost xs" onClick={salir} aria-label={t('salir')} title={t('salir')}>
             <Ico n="salir" />
           </button>
         </header>
@@ -173,6 +177,7 @@ function ConCuenta({ ruta }: { ruta: Exclude<Ruta, { v: 'musico' } | { v: 'clien
           <EventoPantalla
             ministerio={actual}
             eventoId={ruta.id}
+            sec={ruta.sec}
             otros={mins.filter((m) => m.id !== actual.id).map((m) => m.id)}
             alCambiar={(id) => {
               guardar('mg-ministerio', id);

@@ -1,7 +1,7 @@
 // Archivo 24 del plan: los cálculos puros de Management.
 import { describe, expect, test } from 'vitest';
 import { camposParaGuardar, type Invitacion, type Membresia, type Puesto } from './api';
-import { faltan, fechaCorta, fechaHora, hoyLocal, idiomaDelTelefono, leerRuta, mensajeWhatsApp, ministerioDelEvento, resumen, textoCambio, textoMiRespuesta, urlMapa, urlWeb } from './estado';
+import { estadosSecciones, faltan, fechaCorta, fechaHora, hoyLocal, idiomaDelTelefono, leerRuta, mensajeWhatsApp, ministerioDelEvento, resumen, siguientePaso, textoCambio, textoMiRespuesta, urlMapa, urlWeb } from './estado';
 
 const mem = (id: string, instrumento: string): Membresia => ({
   id,
@@ -90,7 +90,10 @@ test('la ruta sin segundo tramo no se toma a sí misma como llave, y un % suelto
   expect(leerRuta('#/evento')).toEqual({ v: 'eventos' });
   expect(leerRuta('#/r')).toEqual({ v: 'eventos' });
   expect(leerRuta('#/c')).toEqual({ v: 'eventos' });
-  expect(leerRuta('#/evento/abc')).toEqual({ v: 'evento', id: 'abc' });
+  expect(leerRuta('#/evento/abc')).toEqual({ v: 'evento', id: 'abc', sec: 'equipo' });
+  expect(leerRuta('#/evento/abc/trato')).toEqual({ v: 'evento', id: 'abc', sec: 'trato' });
+  expect(leerRuta('#/evento/abc/datos')).toEqual({ v: 'evento', id: 'abc', sec: 'datos' });
+  expect(leerRuta('#/evento/abc/otra')).toEqual({ v: 'evento', id: 'abc', sec: 'equipo' });
   expect(leerRuta('#/r/a%2Bb')).toEqual({ v: 'musico', tipo: 'grupo', t: 'a+b' });
   expect(leerRuta('#/p/a%E0b')).toEqual({ v: 'musico', tipo: 'personal', t: 'a%E0b' });
   expect(leerRuta('#/integrantes')).toEqual({ v: 'integrantes' });
@@ -125,4 +128,32 @@ test('el aviso de privacidad solo se enlaza si es una dirección web', () => {
 
 test('el lugar se abre en Google Maps', () => {
   expect(urlMapa(' Auditorio Centro, Querétaro ')).toBe('https://www.google.com/maps/search/?api=1&query=Auditorio%20Centro%2C%20Quer%C3%A9taro');
+});
+
+test('el siguiente paso del evento sigue el orden: cotizar, confirmar, comitiva, Riders, listo', () => {
+  const k = (paso: 'por_cotizar' | 'firmado' | 'cotizacion_enviada', contestada = true) => ({ paso, contestada_en: contestada ? '2026-12-01' : null, cerrada_en: null, anticipo_sin_anotar: false });
+  const va = [inv('a', 'confirmo')];
+  const tent = { estado: 'tentativo' as const };
+  expect(siguientePaso(tent, va, [], 0, k('por_cotizar'))).toEqual({ k: 'cotizar' });
+  expect(siguientePaso(tent, va, [], 0, k('por_cotizar', false)).k).toBe('listo');
+  expect(siguientePaso(tent, va, [], 0, k('firmado'))).toEqual({ k: 'confirmar_evento' });
+  expect(siguientePaso({ estado: 'confirmado' }, va, [], 0, k('firmado')).k).toBe('listo');
+  expect(siguientePaso(tent, [inv('a', 'sin_contestar'), inv('b', 'por_reconfirmar')], [], 0, null)).toEqual({ k: 'faltan', puestos: [], sinContestar: 1, porReconfirmar: 1 });
+  expect(siguientePaso(tent, va, [{ instrumento: 'Bajo', faltan: 1 }], 0, null).k).toBe('faltan');
+  expect(siguientePaso(tent, [], [], 0, null)).toEqual({ k: 'sin_comitiva' });
+  expect(siguientePaso(tent, va, [], 2, k('cotizacion_enviada'))).toEqual({ k: 'avisos', n: 2 });
+  expect(siguientePaso({ estado: 'cancelado' }, [], [], 0, k('por_cotizar'))).toEqual({ k: 'cancelado' });
+});
+
+test('los puntos de las secciones: contratación opcional sin contratación, lista al firmar con el anticipo anotado', () => {
+  const ev = { fecha: '2027-01-10', lugar: 'Parroquia', fecha_por_revisar: false };
+  const va = [inv('a', 'confirmo')];
+  const k = (paso: 'firmado' | 'contrato_enviado', anticipo = false) => ({ paso, contestada_en: 'x', cerrada_en: null, anticipo_sin_anotar: anticipo });
+  expect(estadosSecciones(ev, va, [], 0, null)).toEqual({ equipo: 'ok', trato: 'opc', datos: 'ok' });
+  expect(estadosSecciones(ev, va, [], 0, k('firmado')).trato).toBe('ok');
+  expect(estadosSecciones(ev, va, [], 0, k('firmado', true)).trato).toBe('falta');
+  expect(estadosSecciones(ev, va, [], 0, k('contrato_enviado')).trato).toBe('falta');
+  expect(estadosSecciones(ev, [], [], 0, null).equipo).toBe('falta');
+  expect(estadosSecciones({ ...ev, lugar: ' ' }, va, [], 0, null).datos).toBe('falta');
+  expect(estadosSecciones(ev, va, [], 1, null).datos).toBe('aviso');
 });

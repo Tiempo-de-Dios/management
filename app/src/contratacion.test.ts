@@ -2,6 +2,7 @@
 import { describe, expect, test } from 'vitest';
 import sql from '../../supabase/migrations/0008_clausulas_por_tema.sql?raw';
 import {
+  quienSonido,
   etapaActiva,
   AJUSTES_VACIOS,
   armarContrato,
@@ -259,4 +260,14 @@ test('la etapa abierta de la contratación es la que toca', () => {
   expect(etapaActiva('cotizacion_enviada', true, 0)).toBe('contrato');
   expect(etapaActiva('contrato_enviado', true, 0)).toBe('contrato');
   expect(etapaActiva('firmado', true, 0)).toBe('pagos');
+});
+
+test('el sonido: las cuatro partes iguales son de uno; mezcladas son parte y parte; el backline no cuenta', () => {
+  const todas = (q: 'organizador' | 'ministerio') => ({ pa: q, consola: q, microfonos: q, cajas: q });
+  expect(quienSonido({})).toBeNull();
+  expect(quienSonido(todas('organizador'))).toBe('organizador');
+  expect(quienSonido({ ...todas('ministerio'), backline: 'organizador' })).toBe('ministerio');
+  expect(quienSonido({ ...todas('organizador'), cajas: 'ministerio' })).toBe('mixto');
+  expect(quienSonido({ pa: 'organizador' })).toBe('mixto'); // a medias: se abre cada renglón para terminar
+  expect(quienSonido({ ...todas('organizador'), consola: 'no_aplica' })).toBe('mixto');
 });

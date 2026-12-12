@@ -1,11 +1,11 @@
 // Cálculos puros de Management (sin servidor ni pantalla). Una regla, un lugar: las pantallas los usan de aquí.
-import type { Abierto, CambioAnterior, EstadoInv, EventoFila, Invitacion, Membresia, Puesto } from './api';
+import type { Abierto, CambioAnterior, ContratacionFila, EstadoInv, EventoFila, Invitacion, Membresia, Puesto } from './api';
 import type { Lang } from './i18n';
 
 /** "Va" para el conteo: confirmó, o confirmó y se le pidió reconfirmar. */
 export const cuentaComoVa = (e: EstadoInv) => e === 'confirmo' || e === 'por_reconfirmar';
 
-const norm = (s: string) =>
+export const norm = (s: string) =>
   s
     .normalize('NFD')
     .replace(/\p{Diacritic}/gu, '')
@@ -65,9 +65,13 @@ export function textoMiRespuesta(e: EstadoInv | undefined): 'reconfirmar' | 'voy
   return null;
 }
 
+/** Las secciones del evento, en orden (como Riders D-105): una a la vez, cada una con su dirección. */
+export const SECCIONES_EVENTO = ['equipo', 'trato', 'datos'] as const;
+export type SeccionEvento = (typeof SECCIONES_EVENTO)[number];
+
 export type Ruta =
   | { v: 'eventos' }
-  | { v: 'evento'; id: string }
+  | { v: 'evento'; id: string; sec: SeccionEvento }
   | { v: 'integrantes' }
   | { v: 'coordinadores' }
   | { v: 'ajustes' }
@@ -89,16 +93,20 @@ export function leerRuta(hash: string): Ruta {
   if (a === 'r' && b) return { v: 'musico', tipo: 'grupo', t: llave };
   if (a === 'p' && b) return { v: 'musico', tipo: 'personal', t: llave };
   if (a === 'c' && b) return { v: 'cliente', t: llave };
-  if (a === 'evento' && b) return { v: 'evento', id: b };
+  if (a === 'evento' && b) {
+    const [id, sec] = b.split('/');
+    return { v: 'evento', id, sec: (SECCIONES_EVENTO as readonly string[]).includes(sec) ? (sec as SeccionEvento) : 'equipo' };
+  }
   if (a === 'integrantes') return { v: 'integrantes' };
   if (a === 'coordinadores') return { v: 'coordinadores' };
   if (a === 'ajustes') return { v: 'ajustes' };
   return { v: 'eventos' };
 }
 
-/** Solo se enlaza una dirección web (http o https); cualquier otra cosa ("javascript:…") no se vuelve link. */
 /** Link de búsqueda de Google Maps para un lugar escrito a mano. */
 export const urlMapa = (lugar: string) => `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(lugar.trim())}`;
+
+/** Solo se enlaza una dirección web (http o https); cualquier otra cosa ("javascript:…") no se vuelve link. */
 export const urlWeb = (u: string | null | undefined) => (u && /^https?:\/\/\S+$/i.test(u.trim()) ? u.trim() : '');
 
 /** El mensaje que se arma para WhatsApp. */
@@ -149,4 +157,46 @@ export const esError = (r: Abierto | { error: string }): r is { error: string } 
 export async function ministerioDelEvento(eventoId: string, otros: string[], datosDe: (id: string) => Promise<{ eventos: { id: string }[] }>): Promise<string | null> {
   for (const id of otros) if ((await datosDe(id)).eventos.some((e) => e.id === eventoId)) return id;
   return null;
+}
+
+type Falta = { instrumento: string; faltan: number }[];
+type KDelEvento = Pick<ContratacionFila, 'paso' | 'contestada_en' | 'cerrada_en' | 'anticipo_sin_anotar'> | null | undefined;
+
+/** Lo único que conviene hacer ahora en un evento (franja de arriba del evento y renglón del tablero). */
+export type Siguiente =
+  | { k: 'cancelado' }
+  | { k: 'cotizar' }
+  | { k: 'confirmar_evento' }
+  | { k: 'faltan'; puestos: Falta; sinContestar: number; porReconfirmar: number }
+  | { k: 'sin_comitiva' }
+  | { k: 'avisos'; n: number }
+  | { k: 'listo' };
+
+export function siguientePaso(ev: Pick<EventoFila, 'estado'>, invs: Invitacion[], falta: Falta, avisos: number, k: KDelEvento): Siguiente {
+  if (ev.estado === 'cancelado') return { k: 'cancelado' };
+  if (k && !k.cerrada_en && k.contestada_en && k.paso === 'por_cotizar') return { k: 'cotizar' };
+  if (k && (k.paso === 'firmado' || k.paso === 'firmado_con_cambio') && ev.estado === 'tentativo') return { k: 'confirmar_evento' };
+  const r = resumen(invs);
+  if (falta.length || r.sinContestar || r.porReconfirmar) return { k: 'faltan', puestos: falta, sinContestar: r.sinContestar, porReconfirmar: r.porReconfirmar };
+  if (!r.propuestos) return { k: 'sin_comitiva' };
+  if (avisos) return { k: 'avisos', n: avisos };
+  return { k: 'listo' };
+}
+
+/** El punto de cada sección en la barra: ✓ lista, ! le falta, ○ opcional. */
+export type EstadoSeccion = 'ok' | 'falta' | 'opc' | 'aviso';
+export function estadosSecciones(
+  ev: Pick<EventoFila, 'fecha' | 'lugar' | 'fecha_por_revisar'>,
+  invs: Invitacion[],
+  falta: Falta,
+  avisos: number,
+  k: KDelEvento,
+): Record<SeccionEvento, EstadoSeccion> {
+  const r = resumen(invs);
+  const firmado = k && (k.paso === 'firmado' || k.paso === 'firmado_con_cambio');
+  return {
+    equipo: falta.length || r.sinContestar || r.porReconfirmar || !r.propuestos ? 'falta' : 'ok',
+    trato: !k ? 'opc' : k.cerrada_en || (firmado && !k.anticipo_sin_anotar) ? 'ok' : 'falta',
+    datos: !ev.fecha || !ev.lugar.trim() || ev.fecha_por_revisar ? 'falta' : avisos ? 'aviso' : 'ok',
+  };
 }

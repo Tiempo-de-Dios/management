@@ -1,6 +1,6 @@
 // Entrar (plan, archivo 17): link mágico al correo o Google. En la demo, se entra como una de las cuentas de prueba.
 import { useState } from 'react';
-import { Field, Ico, Seg, useAccion, useApp } from './ui';
+import { conEm, Field, Ico, Seg, useAccion, useApp } from './ui';
 
 const DEMO = [
   { correo: 'lider-a@prueba.test', k: 'demoLiderA' },
@@ -38,7 +38,7 @@ export function Entrar({ alEntrar }: { alEntrar: () => void }) {
               ]}
             />
           </div>
-          <h1>{t('entrarTitulo')}</h1>
+          <h1>{conEm(t('entrarTitulo'), lang === 'en' ? 'ministry' : 'ministerio')}</h1>
           <div className="band-sub">{t('entrarSub')}</div>
         </div>
       </header>

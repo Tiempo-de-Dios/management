@@ -93,6 +93,19 @@ export function Vacio({ icono, titulo, sub, children }: { icono: keyof typeof IC
   );
 }
 
+/** La palabra destacada de un título (lineamientos 4.4): en Flame, sin cursiva, una sola por título. Igual que en Riders. */
+export function conEm(texto: string, palabra: string): ReactNode {
+  const i = palabra ? texto.indexOf(palabra) : -1;
+  if (i < 0) return texto;
+  return (
+    <>
+      {texto.slice(0, i)}
+      <em>{palabra}</em>
+      {texto.slice(i + palabra.length)}
+    </>
+  );
+}
+
 /** Cierra una ventana con la tecla Escape. */
 export function useEscape(cerrar: () => void) {
   useEffect(() => {

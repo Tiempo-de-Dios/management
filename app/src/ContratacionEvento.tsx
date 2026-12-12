@@ -1,4 +1,4 @@
-// La sección "Contratación" dentro del evento (plan, punto 19): solicitud, quién cubre qué, cotización, contrato e historial.
+// La sección "Contratación y pagos" del evento (plan, punto 19): por etapas que se pliegan solas; solo la activa abierta.
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import type { ContratacionFila, EventoFila, MinisterioFila, Pago, Respuesta } from './api';
 import {
@@ -17,7 +17,9 @@ import {
   hechosDe,
   modoDe,
   prepararContrato,
+  PARTES_SONIDO,
   PREGUNTAS,
+  quienSonido,
   renglonesDe,
   RUBROS,
   sugerir,
@@ -194,24 +196,52 @@ export function LlenarSolicitud({ fila, ajustes, onCerrar, onListo }: { fila: Co
 
 // ───────────── La sección dentro del evento ─────────────
 
-export function SeccionContratacion({ ministerio, ev, recargarEvento }: { ministerio: MinisterioFila; ev: EventoFila; recargarEvento: () => void }) {
-  const { t, api } = useApp();
-  const [nueva, setNueva] = useState(false);
-  const { datos, error, recargar } = useCarga(async () => {
+/** Lo de la contratación del evento. Se carga en el evento: de aquí salen también su punto en la barra y el siguiente paso. */
+export function useDatosContratacion(ministerioId: string, ev: EventoFila | undefined) {
+  const { api } = useApp();
+  return useCarga(async () => {
+    if (!ev) return null;
     const [ajustes, tarifas, clausulas, lista, rider] = await Promise.all([
-      api.ajustesContratacion(ministerio.id),
-      api.tarifas(ministerio.id),
-      api.clausulasContrato(ministerio.id),
-      api.contrataciones(ministerio.id),
+      api.ajustesContratacion(ministerioId),
+      api.tarifas(ministerioId),
+      api.clausulasContrato(ministerioId),
+      api.contrataciones(ministerioId),
       api.riderQuienPone(ev.id).catch(() => null), // sin rider, el sonido arranca de lo normal
     ]);
     const fila = lista.find((c) => c.evento_id === ev.id && !c.cerrada_en) ?? lista.find((c) => c.evento_id === ev.id);
     const [det, pagos] = fila ? await Promise.all([api.contratacion(fila.id), api.pagos(fila.id)]) : [null, []];
     return { ajustes, tarifas, clausulas, det, pagos, rider };
-  }, [ministerio.id, ev.id, ev.version]);
+  }, [ministerioId, ev?.id, ev?.version]);
+}
+
+export function SeccionContratacion({
+  ministerio,
+  ev,
+  k,
+  recargarEvento,
+}: {
+  ministerio: MinisterioFila;
+  ev: EventoFila;
+  k: ReturnType<typeof useDatosContratacion>;
+  recargarEvento: () => void;
+}) {
+  const { t } = useApp();
+  const [nueva, setNueva] = useState(false);
+  const { datos, error, recargar } = k;
 
   if (error) return <p className="aviso">{t('error', { m: error })}</p>;
-  if (!datos) return null;
+  if (!datos) return <p className="muted">{t('cargando')}</p>;
+  // Apagada y sin contratación: es opcional; se dice dónde encenderla.
+  if (!datos.ajustes.encendida && !datos.det)
+    return (
+      <section className="card stack-sm">
+        <h2>{t('k_titulo')}</h2>
+        <p className="small muted">{t('k_apagadaOpc')}</p>
+        <a className="btn ghost alinear-izq" href="#/ajustes">
+          {t('k_encender')} <Ico n="flechaDer" />
+        </a>
+      </section>
+    );
   // Sin contratación, o con la anterior cerrada, se puede agregar otra (R8, R10).
   const agregar = datos.ajustes.encendida && (!datos.det || datos.det.fila.cerrada_en) && (
     <section className="card stack-sm">
@@ -288,6 +318,7 @@ function Trabajo({
     Object.fromEntries(Object.entries(b.viaticos).map(([r, v]) => [r, v != null ? String(v / 100) : ''])),
   );
   const [cuotaTxt, setCuotaTxt] = useState<Record<number, string>>({}); // la cuota que se está escribiendo
+  const [sonMixto, setSonMixto] = useState(() => quienSonido(b.cubre) === 'mixto');
 
   const poner = (cambios: Partial<Borrador>) => {
     setB((x) => ({ ...x, ...cambios }));
@@ -325,7 +356,7 @@ function Trabajo({
     return agrega.length ? <span className="hint">{t('k_agrega', { x: agrega.join(', ') })}</span> : null;
   };
   const ir = (x: string) => {
-    const el = document.getElementById(`tema-${x}`);
+    const el = document.getElementById(`tema-${x}`) ?? document.getElementById('tema-sonido');
     el?.closest('details')?.setAttribute('open', '');
     el?.scrollIntoView({ behavior: 'smooth', block: 'center' });
   };
@@ -379,6 +410,48 @@ function Trabajo({
     return s && s !== (ev[k] ?? '');
   });
 
+  const renglon = (r: (typeof renglones)[number]) => {
+    const nombre = nombreRenglon(t, r);
+    const nota = b.notas_pone?.[r.id];
+    const conNota = nota != null || notas.includes(r.id);
+    return (
+      <div className="renglon-pone" key={r.id} id={`tema-${r.id}`}>
+        <span>
+          {nombre}{' '}
+          {!conNota && (
+            <button type="button" className="link" onClick={() => setNotas([...notas, r.id])}>
+              {t('qp_agregarNota')}
+            </button>
+          )}
+        </span>
+        <Seg
+          label={nombre}
+          value={b.cubre[r.id] ?? undefined}
+          onChange={(v) => poner({ cubre: { ...b.cubre, [r.id]: v } })}
+          options={[
+            { v: 'ministerio', label: t('qp_nosotros') },
+            { v: 'organizador', label: t('qp_organizador') },
+            { v: 'no_aplica', label: t('k_noAplica') },
+          ]}
+        />
+        {conNota && (
+          <input
+            className="nota-pone"
+            value={nota ?? ''}
+            maxLength={200}
+            placeholder={t('qp_notaEj')}
+            aria-label={t('qp_nota', { x: nombre })}
+            onChange={(e) => poner({ notas_pone: { ...b.notas_pone, [r.id]: e.target.value } })}
+          />
+        )}
+        {(RUBROS as readonly string[]).includes(r.id) && <span className="nota-pone">{efecto(r.id as Rubro)}</span>}
+      </div>
+    );
+  };
+  const sinMarcar = renglones.filter((r) => b.cubre[r.id] == null).length;
+  const recibido = pagos.filter((p) => !p.anulado).reduce((x, p) => x + p.monto, 0);
+  const totalK = ultimaFirma?.contenido.total ?? (b.modo === 'precio' ? b.total : null);
+
   return (
     <section className="card stack-sm">
       {ventana}
@@ -404,7 +477,7 @@ function Trabajo({
         </div>
       )}
 
-      <Etapa titulo={t('k_solicitud')} abierta={abierta === 'solicitud'}>
+      <Etapa titulo={t('k_solicitud')} abierta={abierta === 'solicitud'} hecha={!!fila.contestada_en} resumen={fila.cliente_nombre}>
       {!fila.contestada_en ? (
         <div className="stack-xs">
           <p className="small">{t('k_sinContestar')}</p>
@@ -460,7 +533,7 @@ function Trabajo({
       {fila.contestada_en && !cerrada && (
         <>
           {/* ¿Quién pone qué? De aquí salen la tabla del documento y las cláusulas de misa */}
-          <Etapa titulo={t('qp_titulo')} abierta={abierta === 'quien'}>
+          <Etapa titulo={t('qp_titulo')} abierta={abierta === 'quien'} hecha={sinMarcar === 0}>
           <p className="hint">{t('qp_sub')}</p>
           <div className="field" id="tema-misa">
             <span>{t('p_misa')}</span>
@@ -470,54 +543,46 @@ function Trabajo({
           {GRUPOS.map((g) => {
             const rs = renglones.filter((r) => r.grupo === g);
             if (!rs.length) return null;
+            const partes = g === 'sonido' ? rs.filter((r) => (PARTES_SONIDO as readonly string[]).includes(r.id)) : [];
+            const resto = rs.filter((r) => !partes.includes(r));
+            const son = sonMixto ? 'mixto' : quienSonido(b.cubre);
             return (
               <div className="stack-xs" key={g}>
                 <h4>{grupoTxt(t, g)}</h4>
                 {g === 'sonido' && rider && Object.keys(rider).length > 0 && <span className="hint">{t('qp_delRider')}</span>}
-                {rs.map((r) => {
-                  const nombre = nombreRenglon(t, r);
-                  const nota = b.notas_pone?.[r.id];
-                  const conNota = nota != null || notas.includes(r.id);
-                  return (
-                    <div className="renglon-pone" key={r.id} id={`tema-${r.id}`}>
-                      <span>
-                        {nombre}{' '}
-                        {!conNota && (
-                          <button type="button" className="link" onClick={() => setNotas([...notas, r.id])}>
-                            {t('qp_agregarNota')}
-                          </button>
-                        )}
-                      </span>
-                      <Seg
-                        label={nombre}
-                        value={b.cubre[r.id] ?? undefined}
-                        onChange={(v) => poner({ cubre: { ...b.cubre, [r.id]: v } })}
-                        options={[
-                          { v: 'ministerio', label: t('qp_nosotros') },
-                          { v: 'organizador', label: t('qp_organizador') },
-                          { v: 'no_aplica', label: t('k_noAplica') },
-                        ]}
-                      />
-                      {conNota && (
-                        <input
-                          className="nota-pone"
-                          value={nota ?? ''}
-                          maxLength={200}
-                          placeholder={t('qp_notaEj')}
-                          aria-label={t('qp_nota', { x: nombre })}
-                          onChange={(e) => poner({ notas_pone: { ...b.notas_pone, [r.id]: e.target.value } })}
-                        />
-                      )}
-                      {(RUBROS as readonly string[]).includes(r.id) && <span className="nota-pone">{efecto(r.id as Rubro)}</span>}
-                    </div>
-                  );
-                })}
+                {partes.length > 0 && (
+                  // Las cuatro partes del sonido se contestan juntas; "parte y parte" abre cada una. Se guardan igual, parte por parte.
+                  <div className="renglon-pone" id="tema-sonido">
+                    <span>{t('qp_sonidoQuien')}</span>
+                    <Seg
+                      label={t('qp_sonidoQuien')}
+                      value={son ?? undefined}
+                      onChange={(v) => {
+                        setSonMixto(v === 'mixto');
+                        if (v !== 'mixto') poner({ cubre: { ...b.cubre, ...Object.fromEntries(partes.map((r) => [r.id, v])) } });
+                      }}
+                      options={[
+                        { v: 'organizador', label: t('qp_organizador') },
+                        { v: 'ministerio', label: t('qp_nosotros') },
+                        { v: 'mixto', label: t('qp_mixto') },
+                      ]}
+                    />
+                    {son === 'mixto' && <span className="hint nota-pone">{t('qp_mixtoSub')}</span>}
+                  </div>
+                )}
+                {son === 'mixto' && partes.map(renglon)}
+                {resto.map(renglon)}
               </div>
             );
           })}
           </Etapa>
 
-          <Etapa titulo={t('k_cotizacion')} abierta={abierta === 'cotizacion'}>
+          <Etapa
+            titulo={t('k_cotizacion')}
+            abierta={abierta === 'cotizacion'}
+            hecha={!!aceptada}
+            resumen={aceptada && (aceptada.contenido.total != null ? dinero(aceptada.contenido.total) : t('k_conDonativo'))}
+          >
           <Seg label={t('k_cotizacion')} value={b.modo} onChange={(modo) => poner({ modo })} options={[{ v: 'precio', label: t('k_conPrecio') }, { v: 'donativo', label: t('k_conDonativo') }]} />
           {b.modo === 'precio' ? (
             <div className="stack-xs">
@@ -631,7 +696,12 @@ function Trabajo({
           {vista === 'cotizacion' && <Documento doc={{ tipo: 'cotizacion', numero: siguiente('cotizacion'), huella: '', contenido: cotizacion, firma: null }} marca={marca} />}
           </Etapa>
 
-          <Etapa titulo={t('k_contrato')} abierta={abierta === 'contrato'}>
+          <Etapa
+            titulo={t('k_contrato')}
+            abierta={abierta === 'contrato'}
+            hecha={firmada}
+            resumen={ultimaFirma ? t('k_firmadoEl', { f: fechaCorta(ultimaFirma.aceptado_en?.slice(0, 10) ?? null, null, lang) }) : undefined}
+          >
           {b.modo === 'precio' && listo.contrato.cuotas.length > 0 && (
             <div className="stack-xs">
               {listo.contrato.cuotas.map((q, i) => (
@@ -722,7 +792,7 @@ function Trabajo({
           )}
           <p className="hint">{t('a_fijas', { x: fijas.join(' · ') })}</p>
           <details className="avanzado contrato-vivo">
-            <summary>{t('k_asiVa')}</summary>
+            <summary>{t('k_asiVaN', { n: aplican.length })}</summary>
             <Documento doc={{ tipo: 'contrato', numero: siguiente('contrato'), huella: '', contenido: contratoVivo, firma: null }} marca={marca} />
           </details>
           <button type="button" className={ultimaFirma ? 'btn ghost alinear-izq' : 'btn alinear-izq'} disabled={!contrato} onClick={() => mandar('contrato')}>
@@ -734,8 +804,8 @@ function Trabajo({
       )}
 
       {firmada && (
-        <Etapa titulo={t('k_pagos')} abierta={abierta === 'pagos'}>
-          <Pagos contratacionId={fila.id} pagos={pagos} recargar={recargar} />
+        <Etapa titulo={t('k_pagos')} abierta={abierta === 'pagos'} hecha={totalK != null && totalK > 0 && recibido >= totalK} resumen={totalK != null ? `${dinero(recibido)} / ${dinero(totalK)}` : undefined}>
+          <Pagos contratacionId={fila.id} pagos={pagos} total={totalK} recibido={recibido} recargar={recargar} />
         </Etapa>
       )}
 
@@ -772,11 +842,22 @@ function Trabajo({
 }
 
 /** Una etapa de la contratación: se pliega con su título (lineamientos 6: aire y líneas finas, sin cajas sobre cajas). */
-function Etapa({ titulo, abierta, children }: { titulo: string; abierta: boolean; children: ReactNode }) {
+function Etapa({ titulo, abierta, hecha, resumen, children }: { titulo: string; abierta: boolean; hecha?: boolean; resumen?: string; children: ReactNode }) {
+  // Una etapa ya hecha se queda en un renglón: ✓, título, resumen y "Ver / Editar".
+  const { t } = useApp();
   return (
-    <details className="etapa" open={abierta}>
+    <details className={'etapa' + (hecha ? ' hecha' : '')} open={abierta}>
       <summary>
-        <h3>{titulo}</h3>
+        <h3>
+          {hecha && (
+            <span className="pt pt-ok" aria-hidden="true">
+              <Ico n="check" />
+            </span>
+          )}{' '}
+          {titulo}
+        </h3>
+        {hecha && resumen && <span className="etapa-resumen">{resumen}</span>}
+        {hecha && <span className="etapa-ver">{t('verEditar')}</span>}
       </summary>
       <div className="stack-sm">{children}</div>
     </details>
@@ -819,8 +900,8 @@ function Historial({ fila, documentos, pagos, lang, t }: { fila: ContratacionFil
 }
 
 
-/** Los pagos (bloque 2): solo se anotan y se anulan. Saldo y pagos por cuota van en la siguiente etapa. */
-function Pagos({ contratacionId, pagos, recargar }: { contratacionId: string; pagos: Pago[]; recargar: () => void }) {
+/** Los pagos (bloque 2): solo se anotan y se anulan. Arriba, cuánto se ha recibido y cuánto falta del total del contrato. */
+function Pagos({ contratacionId, pagos, total, recibido, recargar }: { contratacionId: string; pagos: Pago[]; total: number | null; recibido: number; recargar: () => void }) {
   const { t, api } = useApp();
   const { pedir, ventana } = useConfirmar();
   const [monto, setMonto] = useState('');
@@ -838,6 +919,34 @@ function Pagos({ contratacionId, pagos, recargar }: { contratacionId: string; pa
     <div className="stack-xs">
       {ventana}
       <p className="hint">{t('k_pagosSub')}</p>
+      {total != null && total > 0 && (
+        <div className="stack-xs saldo">
+          <dl className="saldo-cifras">
+            <div>
+              <dt>{t('k_totalContrato')}</dt>
+              <dd>{dinero(total)}</dd>
+            </div>
+            <div>
+              <dt>{t('k_recibido')}</dt>
+              <dd>{dinero(recibido)}</dd>
+            </div>
+            <div>
+              <dt>{t('k_saldo')}</dt>
+              <dd>{dinero(Math.max(0, total - recibido))}</dd>
+            </div>
+          </dl>
+          <div
+            className="barra-avance"
+            role="progressbar"
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-valuenow={Math.min(100, Math.round((recibido * 100) / total))}
+            aria-label={t('k_avance', { p: Math.min(100, Math.round((recibido * 100) / total)) })}
+          >
+            <span style={{ width: `${Math.min(100, (recibido * 100) / total)}%` }} />
+          </div>
+        </div>
+      )}
       {pagos.length === 0 ? (
         <p className="small muted">{t('k_sinPagos')}</p>
       ) : (

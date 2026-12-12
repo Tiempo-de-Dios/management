@@ -116,6 +116,36 @@
 .etapa > .stack-sm { padding: 4px 0 20px; }
 
 /* "Sin respuesta": cada fila abre su evento (lineamientos 6: al pasar el cursor, fondo muy leve). */
-.persona.fila-boton { width: 100%; background: transparent; border: 0; border-bottom: 1px solid var(--linea); color: inherit; text-align: left; font: inherit; padding: 10px 8px; margin: 0 -8px; width: calc(100% + 16px); border-radius: 8px; transition: background 0.25s var(--ease); }
-.persona.fila-boton:hover { background: var(--surface); }
+.boton-quien { background: transparent; border: 0; padding: 0; color: inherit; text-align: left; font: inherit; cursor: pointer; }
+.boton-quien:hover b { text-decoration: underline; text-underline-offset: 3px; }
 .nota-evento { white-space: pre-wrap; overflow-wrap: anywhere; }
+
+/* Etapa ya hecha: un renglón con ✓, resumen y "Ver / Editar" en vez del +. */
+.etapa > summary h3 { display: inline-flex; align-items: center; gap: 8px; }
+.etapa-resumen { flex: 1; min-width: 0; font: 500 13px var(--mono); color: var(--tenue); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.etapa-ver { font: 600 13px var(--body); color: var(--fg); text-decoration: underline; text-underline-offset: 3px; }
+.etapa.hecha:not([open]) > summary::after { content: none; }
+.etapa.hecha[open] .etapa-ver { display: none; }
+
+/* Siguiente paso: una sola tarjeta arriba del evento. */
+.siguiente-paso { display: flex; flex-direction: column; gap: 8px; margin-bottom: 24px; }
+.siguiente-paso p { margin: 0; display: inline-flex; align-items: center; gap: 8px; font-weight: 600; }
+.siguiente-paso.tranquilo { border-color: color-mix(in srgb, var(--deep-sea) 45%, transparent); }
+
+/* Puestos como chips en la cabecera de la comitiva. */
+.puestos-chips { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.chip-puesto { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--linea); background: transparent; color: var(--fg); font: 600 13px var(--body); }
+button.chip-puesto { cursor: pointer; }
+.chip-puesto.ok { background: var(--sea-soft); border-color: transparent; }
+.chip-puesto.falta { background: var(--sol-soft); border-color: transparent; }
+.chip-puesto.dashed { border-style: dashed; color: var(--tenue); }
+.chip-puesto.editando { padding: 4px 6px 4px 14px; }
+.chip-puesto.editando input { width: 140px; min-height: 32px; }
+
+/* Pagos: total, recibido, por liquidar y la barra de avance. */
+.saldo-cifras { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 0; }
+.saldo-cifras dt { font: 500 11px var(--mono); text-transform: uppercase; letter-spacing: 0.12em; color: var(--tenue); }
+.saldo-cifras dd { margin: 0; font: 800 condensed 22px/1.1 var(--display); font-variant-numeric: tabular-nums; }
+.barra-avance { height: 8px; border-radius: 999px; background: var(--surface); overflow: hidden; }
+.barra-avance > span { display: block; height: 100%; background: var(--deep-sea); border-radius: inherit; }
+.ev-siguiente { font: 600 13px var(--body); color: var(--fg); }

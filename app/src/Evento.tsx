@@ -1,9 +1,10 @@
-// Evento (plan, archivo 19): datos, link del grupo, comitiva, puestos y pendientes.
-import { useEffect, useState } from 'react';
+// Evento (plan, archivo 19): tres secciones, una a la vez (como Riders D-105): comitiva y puestos, contratación y pagos, el día y pendientes.
+import { useEffect, useState, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import { ir } from './App';
-import { SeccionContratacion } from './ContratacionEvento';
+import { SeccionContratacion, useDatosContratacion } from './ContratacionEvento';
 import type { CamposBase, DatosMinisterio, EstadoEvento, EventoFila, Historial, Invitacion, Membresia, MinisterioFila } from './api';
-import { cuentaComoVa, faltan, fechaCorta, fechaHora, mensajeWhatsApp, ministerioDelEvento, resumen } from './estado';
+import { cuentaComoVa, estadosSecciones, faltan, fechaCorta, fechaHora, mensajeWhatsApp, ministerioDelEvento, norm, resumen, SECCIONES_EVENTO, siguientePaso, type SeccionEvento, type Siguiente } from './estado';
 import { Field, Ico, Pagina, Seg, useAccion, useApp, useCarga, useConfirmar } from './ui';
 
 const URL_RIDERS = (import.meta.env.VITE_URL_RIDERS as string | undefined)?.replace(/\/+$/, '');
@@ -11,11 +12,13 @@ const URL_RIDERS = (import.meta.env.VITE_URL_RIDERS as string | undefined)?.repl
 export function EventoPantalla({
   ministerio,
   eventoId,
+  sec,
   otros,
   alCambiar,
 }: {
   ministerio: MinisterioFila;
   eventoId: string;
+  sec: SeccionEvento;
   /** Los demás ministerios de la cuenta, por si el evento es de uno de ellos. */
   otros: string[];
   alCambiar: (ministerioId: string) => void;
@@ -25,6 +28,11 @@ export function EventoPantalla({
   const { pedir, ventana } = useConfirmar();
   const accion = useAccion();
   const ev = datos?.eventos.find((e) => e.id === eventoId);
+  // La contratación se carga aquí: de ella salen el punto de la sección y el siguiente paso.
+  const k = useDatosContratacion(ministerio.id, ev);
+  const [menuSec, setMenuSec] = useState(false);
+  const [slot, setSlot] = useState<HTMLElement | null>(null);
+  useEffect(() => setSlot(document.getElementById('side-evento-slot')), []);
   // Un link a un evento de otro ministerio de la cuenta cambia a ese ministerio en vez de decir que no sirve.
   const falta = !!datos && !ev && !cargando;
   const clave = `${ministerio.id}:${eventoId}`;
@@ -59,27 +67,68 @@ export function EventoPantalla({
   const invs = datos.invitaciones.filter((i) => i.evento_id === ev.id);
   const r = resumen(invs);
   const avisos = datos.avisos.filter((a) => a.evento_id === ev.id);
+  const faltaP = faltan(datos.puestos.filter((p) => p.evento_id === ev.id), invs, datos.membresias);
+  const kFila = k.datos?.det?.fila ?? null;
+  const estados = estadosSecciones(ev, invs, faltaP, avisos.length, kFila);
+  const sig = siguientePaso(ev, invs, faltaP, avisos.length, kFila);
+  const urlRiders = URL_RIDERS && `${URL_RIDERS}/#/evento/${encodeURIComponent(ev.ref_riders)}`;
+  const irSec = (s: SeccionEvento) => {
+    setMenuSec(false);
+    ir(`#/evento/${ev.id}/${s}`);
+  };
+  const i = SECCIONES_EVENTO.indexOf(sec);
+
+  const menu = (
+    <div className="side-evento">
+      <div className="side-evento-cab">
+        <strong>{ev.nombre || t('nuevoEvento')}</strong>
+        <span className="side-evento-fecha">{[fechaCorta(ev.fecha, ev.fecha_fin, lang), ev.lugar].filter(Boolean).join(' · ')}</span>
+      </div>
+      {SECCIONES_EVENTO.map((s) => (
+        <button type="button" key={s} className="side-sec" aria-current={sec === s ? 'page' : undefined} onClick={() => irSec(s)}>
+          <span className={'pt pt-' + estados[s]} aria-hidden="true">
+            {estados[s] === 'ok' ? <Ico n="check" /> : estados[s] === 'opc' ? '' : '!'}
+          </span>
+          {t(`sec_${s}`)}
+        </button>
+      ))}
+      {urlRiders && (
+        <a className="side-sec side-rider" href={urlRiders}>
+          <Ico n="flechaDer" /> {t('verEnRiders')}
+        </a>
+      )}
+    </div>
+  );
 
   return (
-    <Pagina
-      tag={t('eventoTag')}
-      volver={{ texto: t('volverEventos'), onClick: () => ir('#/') }}
-      titulo={ev.nombre || t('nuevoEvento')}
-      sub={
-        <>
-          <span>{fechaCorta(ev.fecha, ev.fecha_fin, lang) || t('sinFecha')}</span>
-          {ev.lugar && <span>{ev.lugar}</span>}
-          {r.propuestos > 0 && <span>{t('vanDe', { n: r.van, t: r.propuestos })}</span>}
-          <span className={`estado-chip ${ev.estado}`}>{t(ev.estado)}</span>
-        </>
-      }
-      acciones={
-        <>
-          {URL_RIDERS && (
-            <a className="btn ghost" href={`${URL_RIDERS}/#/evento/${encodeURIComponent(ev.ref_riders)}`}>
-              {t('verRider')}
-            </a>
-          )}
+    <>
+      {slot && createPortal(menu, slot)}
+      {/* En celular, arriba en Night: "Ministerio › Evento / Sección ▾" y al tocarlo el mismo menú (D-105 de Riders). */}
+      <div className="movil-ctx">
+        <button type="button" className="movil-ctx-boton" aria-expanded={menuSec} onClick={() => setMenuSec(!menuSec)}>
+          <span className="stack-xs min0">
+            <small>
+              {ministerio.nombre} › {ev.nombre || t('nuevoEvento')}
+            </small>
+            <strong>{t(`sec_${sec}`)}</strong>
+          </span>
+          <span aria-hidden="true">{menuSec ? '▴' : '▾'}</span>
+        </button>
+        {menuSec && <div className="movil-ctx-lista">{menu}</div>}
+      </div>
+      <Pagina
+        tag={t('eventoTag')}
+        volver={{ texto: t('volverEventos'), onClick: () => ir('#/') }}
+        titulo={ev.nombre || t('nuevoEvento')}
+        sub={
+          <>
+            <span>{fechaCorta(ev.fecha, ev.fecha_fin, lang) || t('sinFecha')}</span>
+            {ev.lugar && <span>{ev.lugar}</span>}
+            {r.propuestos > 0 && <span>{t('vanDe', { n: r.van, t: r.propuestos })}</span>}
+            <span className={`estado-chip ${ev.estado}`}>{t(ev.estado)}</span>
+          </>
+        }
+        acciones={
           <button
             type="button"
             className="btn ghost"
@@ -91,34 +140,168 @@ export function EventoPantalla({
           >
             <Ico n="basura" /> {t('borrarEvento')}
           </button>
-        </>
-      }
-    >
-      {ventana}
-      {accion.aviso}
-      <div className="dos-col">
-        <div className="stack">
-          {avisos.length > 0 && (
-            <div className="aviso-version stack-xs" style={{ alignItems: 'flex-start', flexDirection: 'column' }}>
-              {avisos.map((a) => (
-                <span key={a.ref_riders_persona}>
-                  <Ico n="alerta" /> {t(`aviso_${a.aviso}`, { n: a.nombre })}
-                </span>
-              ))}
-              <span className="small">{t('avisosRiderSub')}</span>
+        }
+      >
+        {ventana}
+        {accion.aviso}
+        <FranjaSiguiente sig={sig} ev={ev} ministerioId={ministerio.id} urlRiders={urlRiders || ''} irSec={irSec} recargar={recargar} />
+        {sec === 'equipo' && (
+          <div className="stack">
+            <LinkGrupo ev={ev} recargar={recargar} />
+            <Comitiva ev={ev} datos={datos} ministerio={ministerio} recargar={recargar} />
+          </div>
+        )}
+        {sec === 'trato' && <SeccionContratacion ministerio={ministerio} ev={ev} k={k} recargarEvento={recargar} />}
+        {sec === 'datos' && (
+          <div className="dos-col">
+            <DatosEvento key={ev.version} ev={ev} ministerioId={ministerio.id} recargar={recargar} choque={choqueEn === clave} setChoque={(c) => setChoqueEn(c ? clave : '')} />
+            <div className="stack">
+              <Pendientes ev={ev} datos={datos} recargar={recargar} />
+              <ConexionRiders avisos={avisos} urlRiders={urlRiders || ''} />
             </div>
+          </div>
+        )}
+        <nav className="seccion-pie" aria-label={t('secciones')}>
+          {i > 0 ? (
+            <button type="button" className="link-fuerte" onClick={() => irSec(SECCIONES_EVENTO[i - 1])}>
+              <Ico n="flechaIzq" /> {t(`sec_${SECCIONES_EVENTO[i - 1]}`)}
+            </button>
+          ) : (
+            <span />
           )}
-          <SeccionContratacion ministerio={ministerio} ev={ev} recargarEvento={recargar} />
-          <LinkGrupo ev={ev} recargar={recargar} />
-          <Comitiva ev={ev} datos={datos} ministerio={ministerio} recargar={recargar} />
-        </div>
-        <div className="stack">
-          <DatosEvento key={ev.version} ev={ev} ministerioId={ministerio.id} recargar={recargar} choque={choqueEn === clave} setChoque={(c) => setChoqueEn(c ? clave : '')} />
-          <Puestos ev={ev} datos={datos} recargar={recargar} />
-          <Pendientes ev={ev} datos={datos} recargar={recargar} />
-        </div>
+          {i < SECCIONES_EVENTO.length - 1 && (
+            <button type="button" className="link-fuerte siguiente" onClick={() => irSec(SECCIONES_EVENTO[i + 1])}>
+              {t('siguienteSeccion', { x: t(`sec_${SECCIONES_EVENTO[i + 1]}`) })} <Ico n="flechaDer" />
+            </button>
+          )}
+        </nav>
+      </Pagina>
+    </>
+  );
+}
+
+// ───────────── Siguiente paso ─────────────
+
+/** Una sola tarjeta arriba del evento: lo que conviene hacer ahora, con su botón. */
+function FranjaSiguiente({
+  sig,
+  ev,
+  ministerioId,
+  urlRiders,
+  irSec,
+  recargar,
+}: {
+  sig: Siguiente;
+  ev: EventoFila;
+  ministerioId: string;
+  urlRiders: string;
+  irSec: (s: SeccionEvento) => void;
+  recargar: () => void;
+}) {
+  const { t, api } = useApp();
+  const accion = useAccion();
+  const [choque, setChoque] = useState(false);
+  if (sig.k === 'cancelado') return null;
+  const ir = (s: SeccionEvento, txt: string) => (
+    <button type="button" className="btn sm" onClick={() => irSec(s)}>
+      {txt} <Ico n="flechaDer" />
+    </button>
+  );
+  const [texto, boton]: [string, ReactNode] =
+    sig.k === 'cotizar'
+      ? [t('sp_cotizar'), ir('trato', t('sp_irCotizar'))]
+      : sig.k === 'confirmar_evento'
+        ? [
+            t('sp_confirmar'),
+            <button
+              type="button"
+              className="btn sm"
+              disabled={accion.guardando}
+              onClick={() =>
+                accion.correr(async () => {
+                  const r = await api.guardarEvento(ministerioId, ev.ref_riders, { estado: 'confirmado' }, ev.version);
+                  setChoque('choque' in r);
+                  recargar();
+                })
+              }
+            >
+              <Ico n="check" /> {t('sp_pasarConfirmado')}
+            </button>,
+          ]
+        : sig.k === 'faltan'
+          ? [
+              t('sp_faltan', {
+                x: [
+                  sig.puestos.length ? t('faltaCubrir', { x: sig.puestos.map((f) => (f.faltan > 1 ? `${f.instrumento} ×${f.faltan}` : f.instrumento)).join(', ') }) : '',
+                  sig.sinContestar ? t('sinContestarN', { n: sig.sinContestar }) : '',
+                  sig.porReconfirmar ? t('porReconfirmarN', { n: sig.porReconfirmar }) : '',
+                ]
+                  .filter(Boolean)
+                  .join(', '),
+              }),
+              ir('equipo', t('sp_verFaltan')),
+            ]
+          : sig.k === 'sin_comitiva'
+            ? [t('sp_sinComitiva'), ir('equipo', t('sp_armarComitiva'))]
+            : sig.k === 'avisos'
+              ? [
+                  t('sp_avisos', { n: sig.n }),
+                  urlRiders ? (
+                    <a className="btn sm" href={urlRiders}>
+                      {t('sp_abrirRiders')} <Ico n="flechaDer" />
+                    </a>
+                  ) : (
+                    ir('datos', t('sp_verAvisos'))
+                  ),
+                ]
+              : [t('sp_listo'), null];
+  return (
+    <section className={'card siguiente-paso' + (sig.k === 'listo' ? ' tranquilo' : ' abierta')}>
+      <span className="eyebrow">{t('sp_titulo')}</span>
+      <div className="row-between flexwrap">
+        <p>
+          {sig.k === 'listo' && (
+            <span className="pt pt-ok" aria-hidden="true">
+              <Ico n="check" />
+            </span>
+          )}{' '}
+          {texto}
+        </p>
+        {boton}
       </div>
-    </Pagina>
+      {choque && <p className="aviso">{t('choque')}</p>}
+      {accion.aviso}
+    </section>
+  );
+}
+
+// ───────────── Conexión con Riders ─────────────
+
+function ConexionRiders({ avisos, urlRiders }: { avisos: DatosMinisterio['avisos']; urlRiders: string }) {
+  const { t } = useApp();
+  return (
+    <section className="card stack-sm">
+      <h2>{t('riders_titulo')}</h2>
+      {avisos.length ? (
+        <div className="aviso-version stack-xs" style={{ alignItems: 'flex-start', flexDirection: 'column' }}>
+          {avisos.map((a) => (
+            <span key={a.ref_riders_persona}>
+              <Ico n="alerta" /> {t(`aviso_${a.aviso}`, { n: a.nombre })}
+            </span>
+          ))}
+          <span className="small">{t('avisosRiderSub')}</span>
+        </div>
+      ) : (
+        <p className="small">✓ {t('riders_ok')}</p>
+      )}
+      {urlRiders ? (
+        <a className="btn ghost alinear-izq" href={urlRiders}>
+          {t('verEnRiders')} <Ico n="flechaDer" />
+        </a>
+      ) : (
+        <p className="hint">{t('riders_sinUrl')}</p>
+      )}
+    </section>
   );
 }
 
@@ -249,12 +432,22 @@ function LinkGrupo({ ev, recargar }: { ev: EventoFila; recargar: () => void }) {
   return (
     <section className="card stack-sm">
       {ventana}
-      <h2>
-        <Ico n="link" /> {t('linkGrupo')}
-      </h2>
-      <p className="small muted">{t('linkGrupoSub')}</p>
-      <div className="link-caja">
-        <code>{url || t('cargando')}</code>
+      <div className="row-between">
+        <h2>
+          <Ico n="link" /> {t('linkGrupo')}
+        </h2>
+        {/* Acción rara y que rompe el link viejo: discreta y con confirmación. */}
+        <button
+          type="button"
+          className="link small"
+          disabled={accion.guardando}
+          onClick={async () => {
+            if (!(await pedir(t('sacarLinkNuevoSeguro'), { si: t('sacarLinkNuevo') }))) return;
+            await accion.correr(async () => setUrl(await api.linkGrupo(ev.id, true)));
+          }}
+        >
+          {t('sacarLinkNuevo')}
+        </button>
       </div>
       <div className="row flexwrap">
         <button type="button" className="btn" disabled={!url || ev.estado === 'cancelado' || accion.guardando} onClick={mandar}>
@@ -264,22 +457,13 @@ function LinkGrupo({ ev, recargar }: { ev: EventoFila; recargar: () => void }) {
           type="button"
           className="btn ghost"
           disabled={!url}
+          title={url}
           onClick={async () => {
             setCopiado(await copiar(url));
             setTimeout(() => setCopiado(false), 1500);
           }}
         >
           <Ico n="copiar" /> {copiado ? t('copiado') : t('copiarLink')}
-        </button>
-        <button
-          type="button"
-          className="btn ghost"
-          onClick={async () => {
-            if (!(await pedir(t('sacarLinkNuevoSeguro'), { si: t('sacarLinkNuevo') }))) return;
-            await accion.correr(async () => setUrl(await api.linkGrupo(ev.id, true)));
-          }}
-        >
-          {t('sacarLinkNuevo')}
         </button>
       </div>
       {accion.aviso}
@@ -290,13 +474,26 @@ function LinkGrupo({ ev, recargar }: { ev: EventoFila; recargar: () => void }) {
 
 // ───────────── Comitiva ─────────────
 
+type FiltroComitiva = 'todos' | 'faltan' | 'confirmados';
+
 function Comitiva({ ev, datos, ministerio, recargar }: { ev: EventoFila; datos: DatosMinisterio; ministerio: MinisterioFila; recargar: () => void }) {
   const { t, api } = useApp();
   const [hist, setHist] = useState<Historial[] | null>(null);
   const [invitado, setInvitado] = useState(false);
-  const invDe = new Map(datos.invitaciones.filter((i) => i.evento_id === ev.id).map((i) => [i.membresia_id, i]));
+  const invsEv = datos.invitaciones.filter((i) => i.evento_id === ev.id);
+  const invDe = new Map(invsEv.map((i) => [i.membresia_id, i]));
+  const faltaP = faltan(datos.puestos.filter((p) => p.evento_id === ev.id), invsEv, datos.membresias);
+  const r = resumen(invsEv);
+  // Si algo falta, se abre ya filtrado en lo que falta (así llega desde "Siguiente paso" y desde el tablero).
+  const [filtro, setFiltro] = useState<FiltroComitiva>(() => (faltaP.length || r.sinContestar || r.porReconfirmar ? 'faltan' : 'todos'));
+  const esFalta = (m: Membresia) => {
+    const inv = invDe.get(m.id);
+    if (inv && inv.estado !== 'retirada') return inv.estado === 'sin_contestar' || inv.estado === 'por_reconfirmar';
+    return faltaP.some((f) => norm(f.instrumento) === norm(m.instrumento_funcion)); // quien podría cubrir un puesto que falta
+  };
+  const pasa = (m: Membresia) => filtro === 'todos' || (filtro === 'confirmados' ? invDe.get(m.id)?.estado === 'confirmo' : esFalta(m));
   // Invitados de otro evento no aparecen aquí.
-  const personas = datos.membresias.filter((m) => !m.solo_evento_id || m.solo_evento_id === ev.id);
+  const personas = datos.membresias.filter((m) => (!m.solo_evento_id || m.solo_evento_id === ev.id) && pasa(m));
   const verHistorial = async () => setHist(hist ? null : await api.historial(ev.id));
   const grupos = [
     { titulo: t('musicos'), lista: personas.filter((m) => m.tipo === 'musico') },
@@ -312,6 +509,17 @@ function Comitiva({ ev, datos, ministerio, recargar }: { ev: EventoFila; datos: 
         </button>
       </div>
       <p className="small muted">{t('comitivaSub')}</p>
+      <PuestosChips ev={ev} datos={datos} faltaP={faltaP} recargar={recargar} />
+      <Seg
+        label={t('comitiva')}
+        value={filtro}
+        onChange={setFiltro}
+        options={[
+          { v: 'todos', label: t('todos') },
+          { v: 'faltan', label: t('f_faltan') },
+          { v: 'confirmados', label: t('f_confirmados') },
+        ]}
+      />
       {grupos.map((g) =>
         g.lista.length ? (
           <div key={g.titulo}>
@@ -322,6 +530,7 @@ function Comitiva({ ev, datos, ministerio, recargar }: { ev: EventoFila; datos: 
           </div>
         ) : null,
       )}
+      {!personas.length && <p className="small muted">{t('filtroVacio')}</p>}
       {invitado ? (
         <NuevoInvitado ministerioId={ministerio.id} eventoId={ev.id} onListo={() => (setInvitado(false), recargar())} />
       ) : (
@@ -455,56 +664,76 @@ function NuevoInvitado({ ministerioId, eventoId, onListo }: { ministerioId: stri
 
 // ───────────── Puestos ─────────────
 
-function Puestos({ ev, datos, recargar }: { ev: EventoFila; datos: DatosMinisterio; recargar: () => void }) {
+/** Los puestos como chips en la cabecera de la comitiva: "✓ Voz ×2", "! Bajo · falta 1". Al tocarlo, −/+ y quitar. */
+function PuestosChips({ ev, datos, faltaP, recargar }: { ev: EventoFila; datos: DatosMinisterio; faltaP: ReturnType<typeof faltan>; recargar: () => void }) {
   const { t, api } = useApp();
   const [inst, setInst] = useState('');
+  const [nuevo, setNuevo] = useState(false);
+  const [editando, setEditando] = useState('');
   const puestos = datos.puestos.filter((p) => p.evento_id === ev.id);
-  const falta = new Map(faltan(puestos, datos.invitaciones.filter((i) => i.evento_id === ev.id), datos.membresias).map((f) => [f.instrumento, f.faltan]));
+  const falta = new Map(faltaP.map((f) => [f.instrumento, f.faltan]));
   const accion = useAccion();
   const hacer = (fn: () => Promise<unknown>) => async () => {
     if (await accion.correr(fn)) recargar();
   };
   return (
-    <section className="card stack-sm">
-      <h2>{t('puestos')}</h2>
-      <p className="small muted">{t('puestosSub')}</p>
-      {puestos.map((p) => (
-        <div className="persona" key={p.id}>
-          <div className="quien">
-            <b>{p.instrumento_funcion}</b>
-            {falta.get(p.instrumento_funcion) ? <span className="falta">{t('faltaX', { x: falta.get(p.instrumento_funcion)! })}</span> : <span>✓</span>}
-          </div>
-          <div className="acciones">
-            <button type="button" className="btn xs ghost" disabled={p.cantidad <= 1 || accion.guardando} onClick={hacer(() => api.cambiarPuesto(p.id, p.cantidad - 1))} aria-label="−">
-              −
+    <div className="stack-xs">
+      <span className="label">{t('puestos')}</span>
+      <div className="puestos-chips">
+        {puestos.map((p) => {
+          const f = falta.get(p.instrumento_funcion) ?? 0;
+          return editando === p.id ? (
+            <span className="chip-puesto editando" key={p.id}>
+              <b>{p.instrumento_funcion}</b>
+              <button type="button" className="btn xs ghost" disabled={p.cantidad <= 1 || accion.guardando} onClick={hacer(() => api.cambiarPuesto(p.id, p.cantidad - 1))} aria-label="−">
+                −
+              </button>
+              <span className="num">{p.cantidad}</span>
+              <button type="button" className="btn xs ghost" disabled={accion.guardando} onClick={hacer(() => api.cambiarPuesto(p.id, p.cantidad + 1))} aria-label="+">
+                +
+              </button>
+              <button type="button" className="btn xs ghost peligro" disabled={accion.guardando} onClick={hacer(() => api.borrarPuesto(p.id))} aria-label={t('borrar')}>
+                <Ico n="x" />
+              </button>
+              <button type="button" className="link small" onClick={() => setEditando('')}>
+                {t('puestoListo')}
+              </button>
+            </span>
+          ) : (
+            <button type="button" key={p.id} className={'chip-puesto ' + (f ? 'falta' : 'ok')} onClick={() => setEditando(p.id)}>
+              {f ? `! ${t('puestoFalta', { x: p.instrumento_funcion, n: f })}` : `✓ ${p.instrumento_funcion}${p.cantidad > 1 ? ` ×${p.cantidad}` : ''}`}
             </button>
-            <span className="num">{p.cantidad}</span>
-            <button type="button" className="btn xs ghost" disabled={accion.guardando} onClick={hacer(() => api.cambiarPuesto(p.id, p.cantidad + 1))} aria-label="+">
-              +
+          );
+        })}
+        {nuevo ? (
+          <form
+            className="chip-puesto editando"
+            onSubmit={async (e) => {
+              e.preventDefault();
+              if (!inst.trim()) return;
+              if (!(await accion.correr(() => api.agregarPuesto(ev.id, inst.trim(), 1)))) return;
+              setInst('');
+              setNuevo(false);
+              recargar();
+            }}
+          >
+            <input placeholder={t('instrumento')} value={inst} onChange={(e) => setInst(e.target.value)} aria-label={t('instrumento')} autoFocus />
+            <button type="submit" className="btn xs" disabled={accion.guardando}>
+              {t('agregar')}
             </button>
-            <button type="button" className="btn xs ghost peligro" disabled={accion.guardando} onClick={hacer(() => api.borrarPuesto(p.id))} aria-label={t('borrar')}>
-              <Ico n="x" />
+            <button type="button" className="link small" onClick={() => setNuevo(false)}>
+              {t('cancelar')}
             </button>
-          </div>
-        </div>
-      ))}
-      <form
-        className="row"
-        onSubmit={async (e) => {
-          e.preventDefault();
-          if (!inst.trim()) return;
-          if (!(await accion.correr(() => api.agregarPuesto(ev.id, inst.trim(), 1)))) return;
-          setInst('');
-          recargar();
-        }}
-      >
-        <input placeholder={t('instrumento')} value={inst} onChange={(e) => setInst(e.target.value)} aria-label={t('instrumento')} />
-        <button type="submit" className="btn ghost sm" disabled={accion.guardando}>
-          {t('agregarPuesto')}
-        </button>
-      </form>
+          </form>
+        ) : (
+          <button type="button" className="chip-puesto dashed" onClick={() => setNuevo(true)} title={t('agregarPuesto')}>
+            + {t('puestoMas')}
+          </button>
+        )}
+      </div>
+      {!puestos.length && <span className="hint">{t('puestosSub')}</span>}
       {accion.aviso}
-    </section>
+    </div>
   );
 }
 
