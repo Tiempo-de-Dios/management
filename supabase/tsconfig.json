@@ -8,13 +8,15 @@
     "skipLibCheck": true,
     "resolveJsonModule": true,
     "types": [
-      "node"
+      "node",
+      "vite/client"
     ],
     "allowImportingTsExtensions": true,
     "lib": [
       "ES2022",
       "DOM"
-    ]
+    ],
+    "jsx": "react-jsx"
   },
   "include": [
     "pruebas",

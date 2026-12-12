@@ -1,0 +1,48 @@
+# Corre las pruebas de Management en cada push a main y en cada Pull Request:
+# tsc --noEmit y vitest run, en app/ y en supabase/.
+# Las pruebas del servidor leen código de Riders (riders-ida-y-vuelta), así que Riders
+# se descarga al lado, igual que en la Mac: <carpeta>/app-ministerio y <carpeta>/app-riders.
+name: Pruebas
+on:
+  push:
+    branches: [main]
+  pull_request:
+concurrency:
+  group: pruebas-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  pruebas:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: app-ministerio
+      - uses: actions/checkout@v4
+        with:
+          repository: Tiempo-de-Dios/riders
+          path: app-riders
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            app-ministerio/app/package-lock.json
+            app-ministerio/supabase/package-lock.json
+            app-riders/app/package-lock.json
+      - name: Instalar (app, servidor y Riders)
+        run: |
+          npm ci --prefix app-ministerio/app
+          npm ci --prefix app-ministerio/supabase
+          npm ci --prefix app-riders/app
+      - name: Tipos de la app
+        working-directory: app-ministerio/app
+        run: npx tsc --noEmit
+      - name: Pruebas de la app
+        working-directory: app-ministerio/app
+        run: npx vitest run
+      - name: Tipos del servidor
+        working-directory: app-ministerio/supabase
+        run: npx tsc --noEmit -p .
+      - name: Pruebas del servidor
+        working-directory: app-ministerio/supabase
+        run: npx vitest run
