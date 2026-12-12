@@ -2,6 +2,7 @@
 import { describe, expect, test } from 'vitest';
 import sql from '../../supabase/migrations/0008_clausulas_por_tema.sql?raw';
 import {
+  conLoSabido,
   cubreDeViaje,
   PLANES_RAPIDOS,
   quienSonido,
@@ -286,4 +287,11 @@ test('los atajos de viaje: local apaga hospedaje, transporte y vuelos; tierra so
 test('los planes rápidos de pago reparten exacto', () => {
   expect(cuotas(100001, PLANES_RAPIDOS.mitad).map((c) => c.monto)).toEqual([50000, 50001]);
   expect(cuotas(100001, PLANES_RAPIDOS.dia_evento).map((c) => c.monto)).toEqual([100001]);
+});
+
+describe('conLoSabido', () => {
+  test('pone lo del evento solo donde la solicitud está vacía', () => {
+    expect(conLoSabido({ fecha: '2027-01-02', lugar: '  ' }, { fecha: '2027-05-05', lugar: 'Casa de retiro', fecha_fin: '' })).toEqual({ fecha: '2027-01-02', lugar: 'Casa de retiro' });
+    expect(conLoSabido({}, { fecha: '', lugar: '' })).toEqual({});
+  });
 });

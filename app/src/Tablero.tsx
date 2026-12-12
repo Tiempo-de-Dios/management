@@ -61,7 +61,7 @@ export function Tablero({ ministerio }: { ministerio: MinisterioFila }) {
       }
     >
       {nuevo && <NuevoEvento ministerioId={ministerio.id} onCerrar={() => setNuevo(false)} />}
-      {nuevaK && <NuevaContratacion ministerioId={ministerio.id} eventoId={null} onCerrar={() => setNuevaK(false)} onListo={k.recargar} />}
+      {nuevaK && <NuevaContratacion ministerioId={ministerio.id} ev={null} onCerrar={() => setNuevaK(false)} onListo={k.recargar} />}
       {llenar && ajustesK && (
         <LlenarSolicitud
           fila={llenar}

@@ -17,6 +17,7 @@ import {
   hechosDe,
   modoDe,
   prepararContrato,
+  conLoSabido,
   cubreDeViaje,
   cuotas,
   deRider,
@@ -113,7 +114,18 @@ export function LinkCliente({ fila, verLink }: { fila: Pick<ContratacionFila, 'i
 }
 
 /** Crear una contratación: con evento (R8) o sin él (el evento nace cuando el cliente contesta). */
-export function NuevaContratacion({ ministerioId, eventoId, onCerrar, onListo }: { ministerioId: string; eventoId: string | null; onCerrar: () => void; onListo: () => void }) {
+export function NuevaContratacion({
+  ministerioId,
+  ev,
+  onCerrar,
+  onListo,
+}: {
+  ministerioId: string;
+  /** El evento, si ya existe: su fecha y lugar le llegan al cliente ya puestos. */
+  ev: Pick<EventoFila, 'id' | 'fecha' | 'fecha_fin' | 'lugar'> | null;
+  onCerrar: () => void;
+  onListo: () => void;
+}) {
   const { t, api } = useApp();
   useEscape(onCerrar);
   const [nombre, setNombre] = useState('');
@@ -121,8 +133,11 @@ export function NuevaContratacion({ ministerioId, eventoId, onCerrar, onListo }:
   const [error, setError] = useState('');
   const crear = async () => {
     try {
-      const r = await api.crearContratacion(ministerioId, eventoId, { cliente_nombre: nombre.trim(), cliente_contacto: contacto.trim() });
+      const r = await api.crearContratacion(ministerioId, ev?.id ?? null, { cliente_nombre: nombre.trim(), cliente_contacto: contacto.trim() });
       if (r.error) return setError(t(r.error === 'ya_tiene' ? 'k_yaTiene' : r.error === 'apagada' ? 'k_apagada' : 'm_noSeGuardo'));
+      const sabido = conLoSabido({}, { fecha: ev?.fecha ?? '', fecha_fin: ev?.fecha_fin ?? '', lugar: ev?.lugar ?? '' });
+      // Recién creada va en la versión 1. Si no se guarda, el cliente solo los escribe él: no se detiene nada.
+      if (r.id && Object.keys(sabido).length) await api.guardarSolicitudEquipo(r.id, 1, sabido, '', null).catch(() => null);
       onListo();
       onCerrar();
     } catch (e) {
@@ -261,7 +276,7 @@ export function SeccionContratacion({
       <button type="button" className="btn ghost alinear-izq" onClick={() => setNueva(true)}>
         <Ico n="mas" /> {t('k_agregar')}
       </button>
-      {nueva && <NuevaContratacion ministerioId={ministerio.id} eventoId={ev.id} onCerrar={() => setNueva(false)} onListo={recargar} />}
+      {nueva && <NuevaContratacion ministerioId={ministerio.id} ev={ev} onCerrar={() => setNueva(false)} onListo={recargar} />}
     </section>
   );
   if (!datos.det) return agregar || null;
@@ -484,7 +499,7 @@ function Trabajo({
     setAviso('');
     const s = fila.solicitud;
     const sabido: Solicitud = { contacto_nombre: fila.cliente_nombre, contacto_telefono: fila.cliente_contacto, fecha: ev.fecha ?? '', fecha_fin: ev.fecha_fin ?? '', lugar: ev.lugar };
-    const solicitud = { ...s, ...Object.fromEntries(Object.entries(sabido).filter(([k, v]) => v?.trim() && !s[k as LlaveSolicitud]?.trim())) };
+    const solicitud = conLoSabido(s, sabido);
     try {
       const g = await api.guardarSolicitudEquipo(fila.id, fila.version, solicitud, fila.intenciones ?? '', fila.acepta_intenciones);
       if (g.choque) return setChoque(true);

@@ -166,3 +166,8 @@ button.chip-puesto { cursor: pointer; }
 .desglose b { font-variant-numeric: tabular-nums; }
 .total-grande { font: 800 condensed 28px/1.1 var(--display); font-variant-numeric: tabular-nums; }
 .side-badge { margin-left: auto; font: 500 10px var(--mono); color: var(--tenue); white-space: nowrap; }
+
+/* Las preguntas del link en tres bloques: una línea arriba de cada uno, sin cajas (lineamientos 6). */
+.bloque-preguntas { border-top: 1px solid var(--linea); padding-top: 16px; }
+.bloque-preguntas:first-child { border-top: 0; padding-top: 0; }
+.bloque-preguntas .avanzado textarea { width: 100%; margin-top: 8px; }

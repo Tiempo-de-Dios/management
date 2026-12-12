@@ -149,7 +149,7 @@ export type Pregunta =
   | { llave: LlaveSolicitud; tipo: 'texto' | 'largo' | 'fecha' | 'telefono'; etiqueta: Clave }
   | { llave: LlaveSolicitud; tipo: 'responde' | 'cubre'; etiqueta: Clave };
 
-/** Las preguntas, en orden. Las intenciones y "algo más" van al final, aparte (Preguntas.tsx). */
+/** Cómo se pregunta cada llave. El orden y los bloques viven en Preguntas.tsx. */
 export const PREGUNTAS: Pregunta[] = [
   { llave: 'contacto_nombre', tipo: 'texto', etiqueta: 'p_contacto_nombre' },
   { llave: 'contacto_cargo', tipo: 'texto', etiqueta: 'p_contacto_cargo' },
@@ -169,6 +169,11 @@ export const PREGUNTAS: Pregunta[] = [
   { llave: 'cubre_transporte', tipo: 'cubre', etiqueta: 'p_cubre_transporte' },
   { llave: 'asistentes', tipo: 'texto', etiqueta: 'p_asistentes' },
 ];
+
+/** Lo que ya sabemos (del evento) entra solo donde la solicitud está vacía: así no aparecen diferencias de más. */
+export function conLoSabido(s: Solicitud, sabido: Solicitud): Solicitud {
+  return { ...s, ...Object.fromEntries(Object.entries(sabido).filter(([k, v]) => v?.trim() && !s[k as LlaveSolicitud]?.trim())) };
+}
 
 // ───────────── Hechos y cláusulas ─────────────
 
