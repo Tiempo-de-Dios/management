@@ -1,19 +1,22 @@
 // Coordinadores (plan, archivo 21): el líder invita por correo y quita. La cuenta de la persona no se borra.
 import { useState } from 'react';
 import type { MinisterioFila } from './api';
-import { Field, Pagina, useApp, useCarga } from './ui';
+import { Field, Pagina, useAccion, useApp, useCarga, useConfirmar } from './ui';
 
 export function Coordinadores({ ministerio }: { ministerio: MinisterioFila }) {
   const { t, api } = useApp();
   const { datos, error, recargar } = useCarga(() => api.cuentas(ministerio.id), [ministerio.id]);
   const [correo, setCorreo] = useState('');
-  const [err, setErr] = useState('');
+  const { pedir, ventana } = useConfirmar();
+  const accion = useAccion();
   const esLider = ministerio.rol === 'lider';
 
   return (
     <Pagina area="lav" tag={t('coordinadoresTag')} titulo={ministerio.nombre} sub={<span>{t('coordinadoresSub')}</span>}>
       <div className="stack" style={{ maxWidth: 640 }}>
-        {(error || err) && <p className="aviso">{t('error', { m: error || err })}</p>}
+        {ventana}
+        {error && <p className="aviso">{t('error', { m: error })}</p>}
+        {accion.aviso}
         <section className="card">
           {!datos ? (
             <p className="muted">{t('cargando')}</p>
@@ -28,9 +31,10 @@ export function Coordinadores({ ministerio }: { ministerio: MinisterioFila }) {
                   <button
                     type="button"
                     className="btn sm ghost peligro"
+                    disabled={accion.guardando}
                     onClick={async () => {
-                      await api.quitarCoordinador(ministerio.id, c.user_id);
-                      recargar();
+                      if (!(await pedir(t('quitarCoordinadorSeguro', { c: c.correo ?? c.user_id }), { si: t('quitar'), peligro: true }))) return;
+                      if (await accion.correr(() => api.quitarCoordinador(ministerio.id, c.user_id))) recargar();
                     }}
                   >
                     {t('quitar')}
@@ -45,20 +49,15 @@ export function Coordinadores({ ministerio }: { ministerio: MinisterioFila }) {
             className="row"
             onSubmit={async (e) => {
               e.preventDefault();
-              setErr('');
-              try {
-                await api.invitarCoordinador(ministerio.id, correo.trim());
-                setCorreo('');
-                recargar();
-              } catch (x) {
-                setErr((x as Error).message);
-              }
+              if (!(await accion.correr(() => api.invitarCoordinador(ministerio.id, correo.trim())))) return;
+              setCorreo('');
+              recargar();
             }}
           >
             <Field label={t('correoCoordinador')}>
               <input type="email" value={correo} onChange={(e) => setCorreo(e.target.value)} required />
             </Field>
-            <button type="submit" className="btn" style={{ alignSelf: 'flex-end' }}>
+            <button type="submit" className="btn" style={{ alignSelf: 'flex-end' }} disabled={accion.guardando}>
               {t('invitar')}
             </button>
           </form>

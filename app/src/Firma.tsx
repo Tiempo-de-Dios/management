@@ -62,6 +62,11 @@ export function Firma({ t, onCambio }: { t: T; onCambio: (trazo: Trazo | null) =
           dibujando.current = false;
           avisar(ultimo.current);
         }}
+        // El teléfono canceló el toque (llamada, gesto del sistema): se termina el trazo igual que al soltar.
+        onPointerCancel={() => {
+          dibujando.current = false;
+          avisar(ultimo.current);
+        }}
       />
       <div className="row-between">
         <span className="hint">{t('c_firmaDentro')}</span>

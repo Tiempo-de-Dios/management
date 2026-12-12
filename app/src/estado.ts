@@ -50,6 +50,55 @@ export function fechaCorta(fecha: string | null, fin: string | null, lang: Lang)
   return x.mes === y.mes && x.a === y.a ? `${x.dia} ${x.d} – ${y.dia} ${y.d} ${y.mes} ${y.a}` : `${x.dia} ${x.d} ${x.mes} – ${y.dia} ${y.d} ${y.mes} ${y.a}`;
 }
 
+/** Una marca de tiempo del servidor (ISO, UTC) en la hora de este teléfono: "1 dic 2026, 8:15 p.m.". */
+export const fechaHora = (iso: string, lang: Lang) =>
+  new Intl.DateTimeFormat(lang === 'en' ? 'en-US' : 'es-MX', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(iso));
+
+/** La fecha de hoy aquí ("2026-12-31"); toISOString daría la de Greenwich, que en México ya es mañana desde las 6 p.m. */
+export const hoyLocal = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+
+/** Qué le dice la página del músico sobre su respuesta. Por reconfirmar no es "Voy": hubo un cambio y tiene que volver a contestar. */
+export function textoMiRespuesta(e: EstadoInv | undefined): 'reconfirmar' | 'voy' | 'no_puedo' | null {
+  if (e === 'por_reconfirmar') return 'reconfirmar';
+  if (e === 'confirmo') return 'voy';
+  if (e === 'declino') return 'no_puedo';
+  return null;
+}
+
+export type Ruta =
+  | { v: 'eventos' }
+  | { v: 'evento'; id: string }
+  | { v: 'integrantes' }
+  | { v: 'coordinadores' }
+  | { v: 'ajustes' }
+  | { v: 'musico'; tipo: 'grupo' | 'personal'; t: string }
+  | { v: 'cliente'; t: string };
+
+/** La pantalla que pide el hash ("#/evento/<id>", "#/r/<llave>"…). Sin segundo tramo o con algo desconocido: el tablero. */
+export function leerRuta(hash: string): Ruta {
+  const h = hash.replace(/^#\/?/, '');
+  const i = h.indexOf('/');
+  const a = i < 0 ? h : h.slice(0, i);
+  const b = i < 0 ? '' : h.slice(i + 1);
+  let llave = b;
+  try {
+    llave = decodeURIComponent(b);
+  } catch {
+    /* un % suelto (link cortado): se manda tal cual y el servidor dice que no sirve */
+  }
+  if (a === 'r' && b) return { v: 'musico', tipo: 'grupo', t: llave };
+  if (a === 'p' && b) return { v: 'musico', tipo: 'personal', t: llave };
+  if (a === 'c' && b) return { v: 'cliente', t: llave };
+  if (a === 'evento' && b) return { v: 'evento', id: b };
+  if (a === 'integrantes') return { v: 'integrantes' };
+  if (a === 'coordinadores') return { v: 'coordinadores' };
+  if (a === 'ajustes') return { v: 'ajustes' };
+  return { v: 'eventos' };
+}
+
+/** Solo se enlaza una dirección web (http o https); cualquier otra cosa ("javascript:…") no se vuelve link. */
+export const urlWeb = (u: string | null | undefined) => (u && /^https?:\/\/\S+$/i.test(u.trim()) ? u.trim() : '');
+
 /** El mensaje que se arma para WhatsApp. */
 export function mensajeWhatsApp(ev: Pick<EventoFila, 'nombre' | 'fecha' | 'fecha_fin' | 'lugar' | 'hora_llegada'>, url: string, lang: Lang): string {
   const cuando = [fechaCorta(ev.fecha, ev.fecha_fin, lang), ev.lugar].filter(Boolean).join(' · ');

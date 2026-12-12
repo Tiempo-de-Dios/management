@@ -34,12 +34,12 @@ import {
   type Tema,
 } from './contratacion';
 import { GRUPOS, grupoTxt, nombreRenglon, temaTxt } from './AjustesContratacion';
-import { fechaCorta } from './estado';
+import { fechaCorta, fechaHora, hoyLocal } from './estado';
 import { Documento } from './Documento';
 import { copiar } from './Evento';
 import type { Lang, T } from './i18n';
 import { faltaAceptar, Preguntas, type Respuestas } from './Preguntas';
-import { Field, Ico, Seg, useApp, useCarga, useConfirmar } from './ui';
+import { Field, Ico, Seg, useApp, useCarga, useConfirmar, useEscape } from './ui';
 
 export const etiquetaPaso = (t: T, p: Paso) => t(`paso_${p}`);
 
@@ -104,6 +104,7 @@ export function LinkCliente({ fila, verLink }: { fila: Pick<ContratacionFila, 'i
 /** Crear una contratación: con evento (R8) o sin él (el evento nace cuando el cliente contesta). */
 export function NuevaContratacion({ ministerioId, eventoId, onCerrar, onListo }: { ministerioId: string; eventoId: string | null; onCerrar: () => void; onListo: () => void }) {
   const { t, api } = useApp();
+  useEscape(onCerrar);
   const [nombre, setNombre] = useState('');
   const [contacto, setContacto] = useState('');
   const [error, setError] = useState('');
@@ -155,6 +156,7 @@ export function NuevaContratacion({ ministerioId, eventoId, onCerrar, onListo }:
 /** R6: el equipo llena la solicitud por el cliente y la marca como contestada. */
 export function LlenarSolicitud({ fila, ajustes, onCerrar, onListo }: { fila: ContratacionFila; ajustes: Ajustes; onCerrar: () => void; onListo: () => void }) {
   const { t, api } = useApp();
+  useEscape(onCerrar);
   const [v, setV] = useState<Respuestas>({ solicitud: fila.solicitud, intenciones: fila.intenciones ?? '', acepta: fila.acepta_intenciones });
   const [error, setError] = useState('');
   const listo = async () => {
@@ -744,9 +746,8 @@ const RESP: Record<string, 'p_si' | 'p_no' | 'p_noSe' | 'p_organizador' | 'p_min
 };
 
 /** El historial se arma ordenando por fecha lo que ya está guardado. */
-function Historial({ fila, documentos, pagos, t }: { fila: ContratacionFila; documentos: Doc[]; pagos: Pago[]; lang: Lang; t: T }) {
+function Historial({ fila, documentos, pagos, lang, t }: { fila: ContratacionFila; documentos: Doc[]; pagos: Pago[]; lang: Lang; t: T }) {
   const nombre = (d: Doc) => t(d.tipo === 'contrato' ? 'k_contratoN' : 'k_cotizacionN', { n: d.numero });
-  const fecha = (s: string) => s.slice(0, 16).replace('T', ' ');
   const filas = [
     { en: fila.creada_en, txt: t('k_h_creada') },
     ...(fila.contestada_en ? [{ en: fila.contestada_en, txt: t(fila.lleno_equipo ? 'k_h_llenoEquipo' : 'k_h_contesto') }] : []),
@@ -763,7 +764,7 @@ function Historial({ fila, documentos, pagos, t }: { fila: ContratacionFila; doc
       <ul className="historial">
         {filas.map((f, i) => (
           <li key={i}>
-            {fecha(f.en)} · {f.txt}
+            {fechaHora(f.en, lang)} · {f.txt}
           </li>
         ))}
       </ul>
@@ -777,7 +778,7 @@ function Pagos({ contratacionId, pagos, recargar }: { contratacionId: string; pa
   const { t, api } = useApp();
   const { pedir, ventana } = useConfirmar();
   const [monto, setMonto] = useState('');
-  const [fecha, setFecha] = useState(() => new Date().toISOString().slice(0, 10));
+  const [fecha, setFecha] = useState(() => hoyLocal());
   const [nota, setNota] = useState('');
   const [aviso, setAviso] = useState('');
   const centavos = aCentavos(monto);

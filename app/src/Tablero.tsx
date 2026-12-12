@@ -4,7 +4,7 @@ import { ir } from './App';
 import type { ContratacionFila, EstadoEvento, MinisterioFila } from './api';
 import { etiquetaPaso, LinkCliente, LlenarSolicitud, NuevaContratacion } from './ContratacionEvento';
 import { faltan, fechaCorta, resumen } from './estado';
-import { Field, Ico, Pagina, Seg, useApp, useCarga, useConfirmar, Vacio } from './ui';
+import { Field, Ico, Pagina, Seg, useApp, useCarga, useConfirmar, useEscape, Vacio } from './ui';
 
 type Filtro = 'todos' | EstadoEvento;
 
@@ -197,6 +197,7 @@ export function Tablero({ ministerio }: { ministerio: MinisterioFila }) {
 /** Crear un evento: nombre, fecha y estado (el estado se elige; no se supone). */
 function NuevoEvento({ ministerioId, onCerrar }: { ministerioId: string; onCerrar: () => void }) {
   const { t, api } = useApp();
+  useEscape(onCerrar);
   const [nombre, setNombre] = useState('');
   const [fecha, setFecha] = useState('');
   const [estado, setEstado] = useState<EstadoEvento | undefined>(undefined);

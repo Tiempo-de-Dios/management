@@ -1,7 +1,6 @@
 // Entrar (plan, archivo 17): link mágico al correo o Google. En la demo, se entra como una de las cuentas de prueba.
 import { useState } from 'react';
-import { reiniciarDemo } from './api-demo';
-import { Field, Ico, Seg, useApp } from './ui';
+import { Field, Ico, Seg, useAccion, useApp } from './ui';
 
 const DEMO = [
   { correo: 'lider-a@prueba.test', k: 'demoLiderA' },
@@ -13,18 +12,14 @@ export function Entrar({ alEntrar }: { alEntrar: () => void }) {
   const { t, api, lang, setLang } = useApp();
   const [correo, setCorreo] = useState('');
   const [enviado, setEnviado] = useState('');
-  const [error, setError] = useState('');
+  const accion = useAccion();
 
-  const entrar = async (c: string) => {
-    setError('');
-    try {
+  const entrar = (c: string) =>
+    accion.correr(async () => {
       const r = await api.entrarConCorreo(c);
       if (r === 'dentro') alEntrar();
       else setEnviado(c);
-    } catch (e) {
-      setError((e as Error).message);
-    }
-  };
+    });
 
   return (
     <div className="pagina area-flame">
@@ -53,11 +48,11 @@ export function Entrar({ alEntrar }: { alEntrar: () => void }) {
               <p className="nota">{t('demoAviso')}</p>
               <span className="label">{t('demoComo')}</span>
               {DEMO.map((d) => (
-                <button key={d.correo} type="button" className="btn ghost" style={{ justifyContent: 'space-between' }} onClick={() => entrar(d.correo)}>
+                <button key={d.correo} type="button" className="btn ghost" style={{ justifyContent: 'space-between' }} disabled={accion.guardando} onClick={() => entrar(d.correo)}>
                   {t(d.k)} <span className="muted small">{d.correo}</span>
                 </button>
               ))}
-              <button type="button" className="link alinear-izq" onClick={reiniciarDemo}>
+              <button type="button" className="link alinear-izq" onClick={api.reiniciar}>
                 {t('reiniciarDemo')}
               </button>
             </div>
@@ -74,15 +69,15 @@ export function Entrar({ alEntrar }: { alEntrar: () => void }) {
               <Field label={t('correo')}>
                 <input type="email" autoComplete="email" required value={correo} onChange={(e) => setCorreo(e.target.value)} />
               </Field>
-              <button type="submit" className="btn">
+              <button type="submit" className="btn" disabled={accion.guardando}>
                 {t('entrarCorreo')} <Ico n="flechaDer" />
               </button>
-              <button type="button" className="btn ghost" onClick={() => api.entrarConGoogle().catch((e: Error) => setError(e.message))}>
+              <button type="button" className="btn ghost" disabled={accion.guardando} onClick={() => accion.correr(() => api.entrarConGoogle())}>
                 {t('entrarGoogle')}
               </button>
             </form>
           )}
-          {error && <p className="aviso">{t('error', { m: error })}</p>}
+          {accion.aviso}
         </div>
       </main>
     </div>
@@ -92,7 +87,7 @@ export function Entrar({ alEntrar }: { alEntrar: () => void }) {
 export function SinMinisterio({ alCrear }: { alCrear: () => void }) {
   const { t, api } = useApp();
   const [nombre, setNombre] = useState('');
-  const [error, setError] = useState('');
+  const accion = useAccion();
   return (
     <div className="pagina area-flame">
       <header className="band">
@@ -109,21 +104,16 @@ export function SinMinisterio({ alCrear }: { alCrear: () => void }) {
           onSubmit={async (e) => {
             e.preventDefault();
             if (!nombre.trim()) return;
-            try {
-              await api.crearMinisterio(nombre.trim());
-              alCrear();
-            } catch (err) {
-              setError((err as Error).message);
-            }
+            if (await accion.correr(() => api.crearMinisterio(nombre.trim()))) alCrear();
           }}
         >
           <Field label={t('nombreMinisterio')}>
             <input value={nombre} onChange={(e) => setNombre(e.target.value)} required />
           </Field>
-          <button type="submit" className="btn alinear-izq">
+          <button type="submit" className="btn alinear-izq" disabled={accion.guardando}>
             {t('crearMinisterio')}
           </button>
-          {error && <p className="aviso">{t('error', { m: error })}</p>}
+          {accion.aviso}
           <button
             type="button"
             className="link alinear-izq"

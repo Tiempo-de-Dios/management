@@ -1,7 +1,7 @@
 // Componentes visuales de Management, con el diseño TdD de Riders.
 // shortcut: Pagina, Seg y los íconos se copiaron de app-riders/app/src/ui.tsx y se mantienen iguales a mano;
 // si difieren de Riders más de una vez, pasarlos a un paquete compartido.
-import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import type { Api } from './api';
 import type { Lang, T } from './i18n';
 
@@ -95,13 +95,47 @@ export function Vacio({ icono, titulo, sub, children }: { icono: keyof typeof IC
   );
 }
 
-/** Ventana de confirmación (manual 4.12). */
-export function Confirmar({ texto, si, no, peligro, onSi, onNo }: { texto: string; si: string; no: string; peligro?: boolean; onSi: () => void; onNo: () => void }) {
+/** Cierra una ventana con la tecla Escape. */
+export function useEscape(cerrar: () => void) {
   useEffect(() => {
-    const k = (e: KeyboardEvent) => e.key === 'Escape' && onNo();
+    const k = (e: KeyboardEvent) => e.key === 'Escape' && cerrar();
     window.addEventListener('keydown', k);
     return () => window.removeEventListener('keydown', k);
-  }, [onNo]);
+  }, [cerrar]);
+}
+
+/**
+ * Una acción del servidor: una a la vez (un doble clic no la repite) y, si falla, el error queda a la vista.
+ * `correr` regresa true si salió bien. `aviso` se pinta donde se quiera que salga el error.
+ */
+export function useAccion() {
+  const { t } = useApp();
+  const corriendo = useRef(false);
+  const [guardando, setGuardando] = useState(false);
+  const [error, setError] = useState('');
+  const correr = useCallback(async (fn: () => Promise<unknown>) => {
+    if (corriendo.current) return false;
+    corriendo.current = true;
+    setGuardando(true);
+    setError('');
+    try {
+      await fn();
+      return true;
+    } catch (e) {
+      setError((e as Error).message || 'error');
+      return false;
+    } finally {
+      corriendo.current = false;
+      setGuardando(false);
+    }
+  }, []);
+  const aviso = error ? <p className="aviso">{t('error', { m: error })}</p> : null;
+  return { guardando, correr, aviso };
+}
+
+/** Ventana de confirmación (manual 4.12). */
+export function Confirmar({ texto, si, no, peligro, onSi, onNo }: { texto: string; si: string; no: string; peligro?: boolean; onSi: () => void; onNo: () => void }) {
+  useEscape(onNo);
   return (
     <div className="modal-fondo" role="presentation" onClick={onNo}>
       <div className="modal stack-sm" role="alertdialog" aria-modal="true" onClick={(e) => e.stopPropagation()}>

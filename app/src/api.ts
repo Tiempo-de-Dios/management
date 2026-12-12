@@ -182,6 +182,8 @@ export type FirmaCliente = Pick<Firma, 'nombre' | 'en_nombre_de' | 'trazo'> & { 
 
 export interface Api {
   modo: 'demo' | 'supabase';
+  /** Solo la demo: borra su base y vuelve a los datos de prueba. */
+  reiniciar?: () => Promise<void>;
   // Cuentas
   sesion(): Promise<Sesion | null>;
   entrarConCorreo(correo: string): Promise<'enviado' | 'dentro'>;

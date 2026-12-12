@@ -1,12 +1,11 @@
 // Management: entrar, elegir ministerio y las secciones. La página del músico (#/r/… y #/p/…) no pide cuenta.
 import { useEffect, useMemo, useState } from 'react';
-import { apiDemo, reiniciarDemo } from './api-demo';
-import { apiSupabase } from './api-supabase';
 import type { Api, MinisterioFila, Sesion } from './api';
 import { AjustesContratacion } from './AjustesContratacion';
 import { Cliente } from './Cliente';
 import { Coordinadores } from './Coordinadores';
 import { Entrar, SinMinisterio } from './Entrar';
+import { leerRuta, type Ruta } from './estado';
 import { EventoPantalla } from './Evento';
 import { makeT, type Lang } from './i18n';
 import { Integrantes } from './Integrantes';
@@ -14,31 +13,7 @@ import { Musico } from './Musico';
 import { Tablero } from './Tablero';
 import { AppCtx, Ico, Seg, useApp } from './ui';
 
-// Sin Supabase configurado, la app corre en modo demo (datos de prueba en este navegador).
-// shortcut: el código de la demo (PGlite, ~400 KB de JS) también viaja en la versión con Supabase; si pesa, cargarlo con import() dinámico.
-const api: Api = import.meta.env.VITE_SUPABASE_URL ? apiSupabase : apiDemo;
 
-type Ruta =
-  | { v: 'eventos' }
-  | { v: 'evento'; id: string }
-  | { v: 'integrantes' }
-  | { v: 'coordinadores' }
-  | { v: 'ajustes' }
-  | { v: 'musico'; tipo: 'grupo' | 'personal'; t: string }
-  | { v: 'cliente'; t: string };
-
-function leerRuta(): Ruta {
-  const h = location.hash.replace(/^#\/?/, '');
-  const [a, b] = [h.slice(0, h.indexOf('/') < 0 ? h.length : h.indexOf('/')), h.slice(h.indexOf('/') + 1)];
-  if (a === 'r' && b) return { v: 'musico', tipo: 'grupo', t: decodeURIComponent(b) };
-  if (a === 'p' && b) return { v: 'musico', tipo: 'personal', t: decodeURIComponent(b) };
-  if (a === 'c' && b) return { v: 'cliente', t: decodeURIComponent(b) };
-  if (a === 'evento' && b) return { v: 'evento', id: b };
-  if (a === 'integrantes') return { v: 'integrantes' };
-  if (a === 'coordinadores') return { v: 'coordinadores' };
-  if (a === 'ajustes') return { v: 'ajustes' };
-  return { v: 'eventos' };
-}
 export const ir = (h: string) => {
   location.hash = h;
 };
@@ -58,12 +33,12 @@ const guardar = (k: string, v: string) => {
   }
 };
 
-export function App() {
-  const [ruta, setRuta] = useState(leerRuta);
+export function App({ api }: { api: Api }) {
+  const [ruta, setRuta] = useState(() => leerRuta(location.hash));
   const [lang, setLangState] = useState<Lang>(() => (guardado('mg-idioma') === 'en' ? 'en' : 'es'));
   useEffect(() => {
     const f = () => {
-      setRuta(leerRuta());
+      setRuta(leerRuta(location.hash));
       window.scrollTo(0, 0);
     };
     window.addEventListener('hashchange', f);
@@ -79,7 +54,7 @@ export function App() {
         setLangState(l);
       },
     }),
-    [lang],
+    [api, lang],
   );
   return (
     <AppCtx.Provider value={ctx}>
@@ -247,7 +222,7 @@ function Pie({ sesion, salir }: { sesion: Sesion; salir: () => void }) {
       {api.modo === 'demo' && (
         <>
           <span className="hint">{t('demoAviso')}</span>
-          <button type="button" className="link" onClick={reiniciarDemo}>
+          <button type="button" className="link" onClick={api.reiniciar}>
             {t('reiniciarDemo')}
           </button>
         </>

@@ -1,5 +1,6 @@
 // Las preguntas del link (plan, punto 17). Las usan el cliente en su link y el equipo cuando llena la solicitud por él (R6).
 import { PREGUNTAS, type LlaveSolicitud, type Solicitud } from './contratacion';
+import { urlWeb } from './estado';
 import type { T } from './i18n';
 import { Field, Seg } from './ui';
 
@@ -28,6 +29,7 @@ export function Preguntas({
   urlAviso: string;
 }) {
   const s = valor.solicitud;
+  const aviso = urlWeb(urlAviso);
   const poner = (k: LlaveSolicitud, v: string, guardar = false) => {
     const nuevo = { ...valor, solicitud: { ...s, [k]: v } };
     onCambio(nuevo);
@@ -89,10 +91,10 @@ export function Preguntas({
           />
           <span>
             {modo === 'cliente' ? t('p_aceptoCliente') : t('p_aceptoEquipo')}
-            {urlAviso && (
+            {aviso && (
               <>
                 {' '}
-                <a href={urlAviso} target="_blank" rel="noopener noreferrer">
+                <a href={aviso} target="_blank" rel="noopener noreferrer">
                   {t('p_aviso')}
                 </a>
               </>

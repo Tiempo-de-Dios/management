@@ -1,7 +1,7 @@
 // Integrantes (plan, archivo 20): músicos y equipo técnico del ministerio. Borrar = marcar borrado (como en Riders).
 import { useState } from 'react';
 import type { Membresia, MinisterioFila } from './api';
-import { Field, Ico, Pagina, Seg, useApp, useCarga, useConfirmar, Vacio } from './ui';
+import { Field, Ico, Pagina, Seg, useAccion, useApp, useCarga, useConfirmar, Vacio } from './ui';
 
 export function Integrantes({ ministerio }: { ministerio: MinisterioFila }) {
   const { t, api } = useApp();
@@ -70,6 +70,10 @@ function Fila({
 }) {
   const { t, api } = useApp();
   const { pedir, ventana } = useConfirmar();
+  const accion = useAccion();
+  const hacer = async (fn: () => Promise<unknown>) => {
+    if (await accion.correr(fn)) recargar();
+  };
   const [d, setD] = useState({ nombre: m.nombre_mostrar, instrumento: m.instrumento_funcion, contacto: m.contacto ?? '' });
   const cambio = d.nombre !== m.nombre_mostrar || d.instrumento !== m.instrumento_funcion || d.contacto !== (m.contacto ?? '');
   return (
@@ -85,11 +89,13 @@ function Fila({
           <button
             type="button"
             className="btn sm"
-            onClick={async () => {
-              const r = await api.guardarMembresia(m.id, m.version, { nombre: d.nombre.trim(), instrumento: d.instrumento.trim(), contacto: d.contacto.trim() });
-              setChoque('choque' in r);
-              recargar();
-            }}
+            disabled={accion.guardando}
+            onClick={() =>
+              hacer(async () => {
+                const r = await api.guardarMembresia(m.id, m.version, { nombre: d.nombre.trim(), instrumento: d.instrumento.trim(), contacto: d.contacto.trim() });
+                setChoque('choque' in r);
+              })
+            }
           >
             {t('guardar')}
           </button>
@@ -97,10 +103,10 @@ function Fila({
         <button
           type="button"
           className="btn sm ghost peligro"
+          disabled={accion.guardando}
           onClick={async () => {
             if (!(await pedir(t('borrarIntegranteSeguro', { n: m.nombre_mostrar }), { si: t('borrar'), peligro: true }))) return;
-            await api.borrarMembresia(m.id);
-            recargar();
+            await hacer(() => api.borrarMembresia(m.id));
           }}
         >
           {t('borrar')}
@@ -109,10 +115,10 @@ function Fila({
           <button
             type="button"
             className="btn sm ghost peligro"
+            disabled={accion.guardando}
             onClick={async () => {
               if (!(await pedir(t('borrarDatosSeguro', { n: m.nombre_mostrar }), { si: t('borrarDatos'), peligro: true }))) return;
-              await api.borrarDatosPersona(m.id);
-              recargar();
+              await hacer(() => api.borrarDatosPersona(m.id));
             }}
           >
             {t('borrarDatos')}
@@ -120,6 +126,7 @@ function Fila({
         )}
       </div>
       {choque && <p className="aviso" style={{ flexBasis: '100%' }}>{t('choque')}</p>}
+      {accion.aviso && <div style={{ flexBasis: '100%' }}>{accion.aviso}</div>}
     </div>
   );
 }
@@ -127,6 +134,7 @@ function Fila({
 function Nuevo({ ministerioId, onListo }: { ministerioId: string; onListo: () => void }) {
   const { t, api } = useApp();
   const [d, setD] = useState<{ tipo?: 'musico' | 'equipo'; nombre: string; instrumento: string; contacto: string }>({ nombre: '', instrumento: '', contacto: '' });
+  const accion = useAccion();
   return (
     <form
       className="card abierta stack-sm"
@@ -134,8 +142,8 @@ function Nuevo({ ministerioId, onListo }: { ministerioId: string; onListo: () =>
       onSubmit={async (e) => {
         e.preventDefault();
         if (!d.tipo || !d.nombre.trim()) return;
-        await api.crearMembresia(ministerioId, { tipo: d.tipo, nombre: d.nombre.trim(), instrumento: d.instrumento.trim(), contacto: d.contacto.trim() });
-        onListo();
+        const tipo = d.tipo;
+        if (await accion.correr(() => api.crearMembresia(ministerioId, { tipo, nombre: d.nombre.trim(), instrumento: d.instrumento.trim(), contacto: d.contacto.trim() }))) onListo();
       }}
     >
       <h2>{t('nuevoIntegrante')}</h2>
@@ -162,8 +170,9 @@ function Nuevo({ ministerioId, onListo }: { ministerioId: string; onListo: () =>
           <input type="tel" value={d.contacto} onChange={(e) => setD({ ...d, contacto: e.target.value })} />
         </Field>
       </div>
+      {accion.aviso}
       <div className="row">
-        <button type="submit" className="btn" disabled={!d.tipo || !d.nombre.trim()}>
+        <button type="submit" className="btn" disabled={!d.tipo || !d.nombre.trim() || accion.guardando}>
           {t('agregar')}
         </button>
         <button type="button" className="btn ghost" onClick={onListo}>

@@ -3,8 +3,8 @@ import { useEffect, useState } from 'react';
 import { ir } from './App';
 import { SeccionContratacion } from './ContratacionEvento';
 import type { CamposBase, DatosMinisterio, EstadoEvento, EventoFila, Historial, Invitacion, Membresia, MinisterioFila } from './api';
-import { faltan, fechaCorta, mensajeWhatsApp, ministerioDelEvento, resumen } from './estado';
-import { Field, Ico, Pagina, Seg, useApp, useCarga, useConfirmar } from './ui';
+import { cuentaComoVa, faltan, fechaCorta, fechaHora, mensajeWhatsApp, ministerioDelEvento, resumen } from './estado';
+import { Field, Ico, Pagina, Seg, useAccion, useApp, useCarga, useConfirmar } from './ui';
 
 const URL_RIDERS = (import.meta.env.VITE_URL_RIDERS as string | undefined)?.replace(/\/+$/, '');
 
@@ -23,6 +23,7 @@ export function EventoPantalla({
   const { t, lang, api } = useApp();
   const { datos, error, recargar, cargando } = useCarga(() => api.datos(ministerio.id), [ministerio.id, eventoId]);
   const { pedir, ventana } = useConfirmar();
+  const accion = useAccion();
   const ev = datos?.eventos.find((e) => e.id === eventoId);
   // Un link a un evento de otro ministerio de la cuenta cambia a ese ministerio en vez de decir que no sirve.
   const falta = !!datos && !ev && !cargando;
@@ -83,10 +84,10 @@ export function EventoPantalla({
           <button
             type="button"
             className="btn ghost"
+            disabled={accion.guardando}
             onClick={async () => {
               if (!(await pedir(t('borrarEventoSeguro'), { si: t('borrarEvento'), peligro: true }))) return;
-              await api.borrarEvento(ev.id);
-              ir('#/');
+              if (await accion.correr(() => api.borrarEvento(ev.id))) ir('#/');
             }}
           >
             <Ico n="basura" /> {t('borrarEvento')}
@@ -95,6 +96,7 @@ export function EventoPantalla({
       }
     >
       {ventana}
+      {accion.aviso}
       <div className="dos-col">
         <div className="stack">
           {avisos.length > 0 && (
@@ -151,20 +153,22 @@ function DatosEvento({
     notas_internas: ev.notas_internas,
   };
   const [f, setF] = useState<CamposBase>(inicial);
+  const accion = useAccion();
   const cambiados = (Object.keys(f) as (keyof CamposBase)[]).filter((k) => (f[k] ?? '') !== (inicial[k] ?? ''));
   const pon = (k: keyof CamposBase) => (e: { target: { value: string } }) => setF({ ...f, [k]: e.target.value });
 
-  const guardar = async () => {
-    setChoque(false);
-    const cambios = Object.fromEntries(cambiados.map((k) => [k, f[k]])) as CamposBase;
-    if (cambiados.some((k) => (CAMPOS_RECONFIRMAR as readonly string[]).includes(k))) {
-      const n = await api.reconfirmarian(ev.id, cambios);
-      if (n > 0 && !(await pedir(t('seReconfirmara', { n })))) return;
-    }
-    const r = await api.guardarEvento(ministerioId, ev.ref_riders, cambios, ev.version);
-    setChoque('choque' in r);
-    recargar();
-  };
+  const guardar = () =>
+    accion.correr(async () => {
+      setChoque(false);
+      const cambios = Object.fromEntries(cambiados.map((k) => [k, f[k]])) as CamposBase;
+      if (cambiados.some((k) => (CAMPOS_RECONFIRMAR as readonly string[]).includes(k))) {
+        const n = await api.reconfirmarian(ev.id, cambios);
+        if (n > 0 && !(await pedir(t('seReconfirmara', { n })))) return;
+      }
+      const r = await api.guardarEvento(ministerioId, ev.ref_riders, cambios, ev.version);
+      setChoque('choque' in r);
+      recargar();
+    });
 
   return (
     <section className="card stack-sm">
@@ -177,7 +181,7 @@ function DatosEvento({
           <input type="date" value={f.fecha ?? ''} onChange={pon('fecha')} />
         </Field>
         <Field label={t('fechaFin')}>
-          <input type="date" value={f.fecha_fin ?? ''} onChange={pon('fecha_fin')} />
+          <input type="date" value={f.fecha_fin ?? ''} min={f.fecha || undefined} onChange={pon('fecha_fin')} />
         </Field>
         <Field label={t('lugar')}>
           <input value={f.lugar} onChange={pon('lugar')} />
@@ -206,8 +210,9 @@ function DatosEvento({
         <textarea value={f.notas_internas} onChange={pon('notas_internas')} />
       </Field>
       {choque && <p className="aviso">{t('choque')}</p>}
+      {accion.aviso}
       <div className="row">
-        <button type="button" className="btn" disabled={!cambiados.length} onClick={guardar}>
+        <button type="button" className="btn" disabled={!cambiados.length || accion.guardando} onClick={guardar}>
           {t('guardar')}
         </button>
         {!cambiados.length && <span className="small muted">{t('guardado')}</span>}
@@ -236,10 +241,10 @@ function LinkGrupo({ ev, recargar }: { ev: EventoFila; recargar: () => void }) {
     api.linkGrupo(ev.id).then(setUrl, () => setUrl(''));
   }, [api, ev.id]);
 
+  const accion = useAccion();
   const mandar = async () => {
     window.open(`https://wa.me/?text=${encodeURIComponent(mensajeWhatsApp(ev, url, lang))}`, '_blank', 'noopener');
-    await api.marcarEnviado(ev.id);
-    recargar();
+    if (await accion.correr(() => api.marcarEnviado(ev.id))) recargar();
   };
 
   return (
@@ -253,7 +258,7 @@ function LinkGrupo({ ev, recargar }: { ev: EventoFila; recargar: () => void }) {
         <code>{url || t('cargando')}</code>
       </div>
       <div className="row flexwrap">
-        <button type="button" className="btn" disabled={!url || ev.estado === 'cancelado'} onClick={mandar}>
+        <button type="button" className="btn" disabled={!url || ev.estado === 'cancelado' || accion.guardando} onClick={mandar}>
           <Ico n="mensaje" /> {t('mandarWhatsApp')}
         </button>
         <button
@@ -272,13 +277,14 @@ function LinkGrupo({ ev, recargar }: { ev: EventoFila; recargar: () => void }) {
           className="btn ghost"
           onClick={async () => {
             if (!(await pedir(t('sacarLinkNuevoSeguro'), { si: t('sacarLinkNuevo') }))) return;
-            setUrl(await api.linkGrupo(ev.id, true));
+            await accion.correr(async () => setUrl(await api.linkGrupo(ev.id, true)));
           }}
         >
           {t('sacarLinkNuevo')}
         </button>
       </div>
-      <span className="hint">{ev.enviado_al_grupo_en ? t('enviadoAlGrupo', { f: ev.enviado_al_grupo_en.slice(0, 16).replace('T', ' ') }) : t('noEnviado')}</span>
+      {accion.aviso}
+      <span className="hint">{ev.enviado_al_grupo_en ? t('enviadoAlGrupo', { f: fechaHora(ev.enviado_al_grupo_en, lang) }) : t('noEnviado')}</span>
     </section>
   );
 }
@@ -329,17 +335,24 @@ function Comitiva({ ev, datos, ministerio, recargar }: { ev: EventoFila; datos: 
 }
 
 function FilaPersona({ m, inv, ev, hist, recargar }: { m: Membresia; inv?: Invitacion; ev: EventoFila; hist: Historial[] | null; recargar: () => void }) {
-  const { t, api } = useApp();
+  const { t, lang, api } = useApp();
   const [copiado, setCopiado] = useState(false);
+  const { pedir, ventana } = useConfirmar();
+  const accion = useAccion();
   const enComitiva = inv && inv.estado !== 'retirada';
   const hacer = (fn: () => Promise<unknown>) => async () => {
-    await fn();
-    recargar();
+    if (await accion.correr(fn)) recargar();
+  };
+  const quitar = async () => {
+    // Quitar a quien ya dijo que va le cambia el evento a esa persona: se pregunta antes.
+    if (inv && cuentaComoVa(inv.estado) && !(await pedir(t('quitarConfirmadoSeguro', { n: m.nombre_mostrar }), { si: t('quitarDeComitiva'), peligro: true }))) return;
+    await hacer(() => api.comitivaQuitar(ev.id, m.id))();
   };
   const suyo = hist?.filter((h) => h.invitacion_id === inv?.id) ?? [];
 
   return (
     <div className="persona">
+      {ventana}
       <div className="quien">
         <b>
           {m.nombre_mostrar} {m.solo_evento_id && <span className="estado-chip">{t('invitado')}</span>}
@@ -355,41 +368,45 @@ function FilaPersona({ m, inv, ev, hist, recargar }: { m: Membresia; inv?: Invit
           {inv.contesto_otro && <span className="estado-chip por_reconfirmar">{t('contestoOtro')}</span>}
           <div className="acciones">
             {inv.estado !== 'confirmo' && (
-              <button type="button" className="btn xs ghost" onClick={hacer(() => api.marcarRespuesta(inv.id, 'confirmo'))}>
+              <button type="button" className="btn xs ghost" disabled={accion.guardando} onClick={hacer(() => api.marcarRespuesta(inv.id, 'confirmo'))}>
                 {t('marcarVa')}
               </button>
             )}
             {inv.estado !== 'declino' && (
-              <button type="button" className="btn xs ghost" onClick={hacer(() => api.marcarRespuesta(inv.id, 'declino'))}>
+              <button type="button" className="btn xs ghost" disabled={accion.guardando} onClick={hacer(() => api.marcarRespuesta(inv.id, 'declino'))}>
                 {t('marcarNoVa')}
               </button>
             )}
             <button
               type="button"
               className="btn xs ghost"
-              onClick={async () => {
-                setCopiado(await copiar(await api.linkPersonal(inv.id)));
-                setTimeout(() => setCopiado(false), 1500);
-              }}
+              disabled={accion.guardando}
+              onClick={() =>
+                accion.correr(async () => {
+                  setCopiado(await copiar(await api.linkPersonal(inv.id)));
+                  setTimeout(() => setCopiado(false), 1500);
+                })
+              }
             >
               <Ico n="copiar" /> {copiado ? t('copiado') : t('linkPersonal')}
             </button>
-            <button type="button" className="btn xs ghost peligro" onClick={hacer(() => api.comitivaQuitar(ev.id, m.id))}>
+            <button type="button" className="btn xs ghost peligro" disabled={accion.guardando} onClick={quitar}>
               {t('quitarDeComitiva')}
             </button>
           </div>
           {inv.nota && <p className="nota-musico">“{inv.nota}”</p>}
         </>
       ) : (
-        <button type="button" className="btn xs" onClick={hacer(() => api.comitivaPoner(ev.id, m.id))}>
+        <button type="button" className="btn xs" disabled={accion.guardando} onClick={hacer(() => api.comitivaPoner(ev.id, m.id))}>
           <Ico n="mas" /> {t('ponerEnComitiva')}
         </button>
       )}
+      {accion.aviso}
       {suyo.length > 0 && (
         <div className="historial">
           {suyo.map((h, i) => (
             <span key={i}>
-              {h.en.slice(0, 16).replace('T', ' ')} · {t(`e_${h.estado}`)} · {t(`c_${h.canal}`)}
+              {fechaHora(h.en, lang)} · {t(`e_${h.estado}`)} · {t(`c_${h.canal}`)}
               {h.contesto_otro ? ` · ${t('contestoOtro')}` : ''}
             </span>
           ))}
@@ -402,14 +419,14 @@ function FilaPersona({ m, inv, ev, hist, recargar }: { m: Membresia; inv?: Invit
 function NuevoInvitado({ ministerioId, eventoId, onListo }: { ministerioId: string; eventoId: string; onListo: () => void }) {
   const { t, api } = useApp();
   const [d, setD] = useState({ nombre: '', instrumento: '', contacto: '' });
+  const accion = useAccion();
   return (
     <form
       className="stack-sm nota"
       onSubmit={async (e) => {
         e.preventDefault();
         if (!d.nombre.trim()) return;
-        await api.crearMembresia(ministerioId, { tipo: 'musico', ...d, soloEventoId: eventoId });
-        onListo();
+        if (await accion.correr(() => api.crearMembresia(ministerioId, { tipo: 'musico', ...d, soloEventoId: eventoId }))) onListo();
       }}
     >
       <span className="small">{t('invitadoSub')}</span>
@@ -424,8 +441,9 @@ function NuevoInvitado({ ministerioId, eventoId, onListo }: { ministerioId: stri
           <input type="tel" value={d.contacto} onChange={(e) => setD({ ...d, contacto: e.target.value })} />
         </Field>
       </div>
+      {accion.aviso}
       <div className="row">
-        <button type="submit" className="btn sm">
+        <button type="submit" className="btn sm" disabled={accion.guardando}>
           {t('agregar')}
         </button>
         <button type="button" className="btn sm ghost" onClick={onListo}>
@@ -443,9 +461,9 @@ function Puestos({ ev, datos, recargar }: { ev: EventoFila; datos: DatosMinister
   const [inst, setInst] = useState('');
   const puestos = datos.puestos.filter((p) => p.evento_id === ev.id);
   const falta = new Map(faltan(puestos, datos.invitaciones.filter((i) => i.evento_id === ev.id), datos.membresias).map((f) => [f.instrumento, f.faltan]));
+  const accion = useAccion();
   const hacer = (fn: () => Promise<unknown>) => async () => {
-    await fn();
-    recargar();
+    if (await accion.correr(fn)) recargar();
   };
   return (
     <section className="card stack-sm">
@@ -458,14 +476,14 @@ function Puestos({ ev, datos, recargar }: { ev: EventoFila; datos: DatosMinister
             {falta.get(p.instrumento_funcion) ? <span className="falta" style={{ color: 'var(--flame)' }}>{t('faltaX', { x: falta.get(p.instrumento_funcion)! })}</span> : <span>✓</span>}
           </div>
           <div className="acciones">
-            <button type="button" className="btn xs ghost" disabled={p.cantidad <= 1} onClick={hacer(() => api.cambiarPuesto(p.id, p.cantidad - 1))} aria-label="−">
+            <button type="button" className="btn xs ghost" disabled={p.cantidad <= 1 || accion.guardando} onClick={hacer(() => api.cambiarPuesto(p.id, p.cantidad - 1))} aria-label="−">
               −
             </button>
             <span className="num">{p.cantidad}</span>
-            <button type="button" className="btn xs ghost" onClick={hacer(() => api.cambiarPuesto(p.id, p.cantidad + 1))} aria-label="+">
+            <button type="button" className="btn xs ghost" disabled={accion.guardando} onClick={hacer(() => api.cambiarPuesto(p.id, p.cantidad + 1))} aria-label="+">
               +
             </button>
-            <button type="button" className="btn xs ghost peligro" onClick={hacer(() => api.borrarPuesto(p.id))} aria-label={t('borrar')}>
+            <button type="button" className="btn xs ghost peligro" disabled={accion.guardando} onClick={hacer(() => api.borrarPuesto(p.id))} aria-label={t('borrar')}>
               <Ico n="x" />
             </button>
           </div>
@@ -476,16 +494,17 @@ function Puestos({ ev, datos, recargar }: { ev: EventoFila; datos: DatosMinister
         onSubmit={async (e) => {
           e.preventDefault();
           if (!inst.trim()) return;
-          await api.agregarPuesto(ev.id, inst.trim(), 1);
+          if (!(await accion.correr(() => api.agregarPuesto(ev.id, inst.trim(), 1)))) return;
           setInst('');
           recargar();
         }}
       >
         <input placeholder={t('instrumento')} value={inst} onChange={(e) => setInst(e.target.value)} aria-label={t('instrumento')} />
-        <button type="submit" className="btn ghost sm">
+        <button type="submit" className="btn ghost sm" disabled={accion.guardando}>
           {t('agregarPuesto')}
         </button>
       </form>
+      {accion.aviso}
     </section>
   );
 }
@@ -497,6 +516,10 @@ function Pendientes({ ev, datos, recargar }: { ev: EventoFila; datos: DatosMinis
   const [texto, setTexto] = useState('');
   const pend = datos.pendientes.filter((p) => p.evento_id === ev.id);
   const personas = datos.membresias.filter((m) => !m.solo_evento_id || m.solo_evento_id === ev.id);
+  const accion = useAccion();
+  const hacer = async (fn: () => Promise<unknown>) => {
+    if (await accion.correr(fn)) recargar();
+  };
   return (
     <section className="card stack-sm">
       <h2>{t('pendientes')}</h2>
@@ -507,10 +530,8 @@ function Pendientes({ ev, datos, recargar }: { ev: EventoFila; datos: DatosMinis
             <input
               type="checkbox"
               checked={p.hecho}
-              onChange={async () => {
-                await api.cambiarPendiente(p.id, { hecho: !p.hecho });
-                recargar();
-              }}
+              disabled={accion.guardando}
+              onChange={() => hacer(() => api.cambiarPendiente(p.id, { hecho: !p.hecho }))}
             />
             <span style={p.hecho ? { textDecoration: 'line-through', color: 'var(--muted)' } : undefined}>{p.texto}</span>
           </label>
@@ -519,10 +540,8 @@ function Pendientes({ ev, datos, recargar }: { ev: EventoFila; datos: DatosMinis
             style={{ width: 'auto' }}
             value={p.a_cargo ?? ''}
             aria-label={t('aCargo')}
-            onChange={async (e) => {
-              await api.cambiarPendiente(p.id, { a_cargo: e.target.value || null });
-              recargar();
-            }}
+            disabled={accion.guardando}
+            onChange={(e) => hacer(() => api.cambiarPendiente(p.id, { a_cargo: e.target.value || null }))}
           >
             <option value="">{t('nadie')}</option>
             {personas.map((m) => (
@@ -535,10 +554,8 @@ function Pendientes({ ev, datos, recargar }: { ev: EventoFila; datos: DatosMinis
             type="button"
             className="btn xs ghost peligro"
             aria-label={t('borrar')}
-            onClick={async () => {
-              await api.borrarPendiente(p.id);
-              recargar();
-            }}
+            disabled={accion.guardando}
+            onClick={() => hacer(() => api.borrarPendiente(p.id))}
           >
             <Ico n="x" />
           </button>
@@ -549,16 +566,17 @@ function Pendientes({ ev, datos, recargar }: { ev: EventoFila; datos: DatosMinis
         onSubmit={async (e) => {
           e.preventDefault();
           if (!texto.trim()) return;
-          await api.agregarPendiente(ev.id, texto.trim());
+          if (!(await accion.correr(() => api.agregarPendiente(ev.id, texto.trim())))) return;
           setTexto('');
           recargar();
         }}
       >
         <input placeholder={t('nuevoPendiente')} value={texto} onChange={(e) => setTexto(e.target.value)} aria-label={t('nuevoPendiente')} />
-        <button type="submit" className="btn ghost sm">
+        <button type="submit" className="btn ghost sm" disabled={accion.guardando}>
           {t('agregar')}
         </button>
       </form>
+      {accion.aviso}
     </section>
   );
 }

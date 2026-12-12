@@ -1,7 +1,7 @@
 // Archivo 24 del plan: los cálculos puros de Management.
 import { describe, expect, test } from 'vitest';
 import { camposParaGuardar, type Invitacion, type Membresia, type Puesto } from './api';
-import { faltan, fechaCorta, idiomaDelTelefono, mensajeWhatsApp, ministerioDelEvento, resumen, textoCambio } from './estado';
+import { faltan, fechaCorta, fechaHora, hoyLocal, idiomaDelTelefono, leerRuta, mensajeWhatsApp, ministerioDelEvento, resumen, textoCambio, textoMiRespuesta, urlWeb } from './estado';
 
 const mem = (id: string, instrumento: string): Membresia => ({
   id,
@@ -84,4 +84,41 @@ test('un link a un evento de otro ministerio encuentra ese ministerio; si no est
   expect(await ministerioDelEvento('e2', ['a', 'b'], datosDe)).toBe('b');
   expect(await ministerioDelEvento('e9', ['a', 'b'], datosDe)).toBeNull();
   expect(await ministerioDelEvento('e1', [], datosDe)).toBeNull();
+});
+
+test('la ruta sin segundo tramo no se toma a sí misma como llave, y un % suelto no tumba la app', () => {
+  expect(leerRuta('#/evento')).toEqual({ v: 'eventos' });
+  expect(leerRuta('#/r')).toEqual({ v: 'eventos' });
+  expect(leerRuta('#/c')).toEqual({ v: 'eventos' });
+  expect(leerRuta('#/evento/abc')).toEqual({ v: 'evento', id: 'abc' });
+  expect(leerRuta('#/r/a%2Bb')).toEqual({ v: 'musico', tipo: 'grupo', t: 'a+b' });
+  expect(leerRuta('#/p/a%E0b')).toEqual({ v: 'musico', tipo: 'personal', t: 'a%E0b' });
+  expect(leerRuta('#/integrantes')).toEqual({ v: 'integrantes' });
+  expect(leerRuta('')).toEqual({ v: 'eventos' });
+});
+
+test('las horas del servidor se muestran en la hora del teléfono, y "hoy" es el de aquí', () => {
+  // 8:15 p.m. del 1 de diciembre aquí; en Greenwich ya puede ser 2 de diciembre.
+  const local = new Date(2026, 11, 1, 20, 15);
+  expect(fechaHora(local.toISOString(), 'es')).toBe('1 dic 2026, 8:15 p.m.');
+  expect(fechaHora(local.toISOString(), 'en')).toBe('Dec 1, 2026, 8:15 PM');
+  expect(hoyLocal(new Date(2026, 11, 31, 23, 30))).toBe('2026-12-31');
+  expect(hoyLocal(new Date(2027, 0, 5, 0, 5))).toBe('2027-01-05');
+});
+
+test('por reconfirmar no se muestra como "Voy"', () => {
+  expect(textoMiRespuesta('por_reconfirmar')).toBe('reconfirmar');
+  expect(textoMiRespuesta('confirmo')).toBe('voy');
+  expect(textoMiRespuesta('declino')).toBe('no_puedo');
+  expect(textoMiRespuesta('sin_contestar')).toBeNull();
+  expect(textoMiRespuesta(undefined)).toBeNull();
+});
+
+test('el aviso de privacidad solo se enlaza si es una dirección web', () => {
+  expect(urlWeb('https://tiempodedios.mx/privacidad')).toBe('https://tiempodedios.mx/privacidad');
+  expect(urlWeb(' http://a.mx ')).toBe('http://a.mx');
+  expect(urlWeb('javascript:alert(1)')).toBe('');
+  expect(urlWeb('tiempodedios.mx')).toBe('');
+  expect(urlWeb('')).toBe('');
+  expect(urlWeb(null)).toBe('');
 });

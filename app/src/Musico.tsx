@@ -2,7 +2,7 @@
 // La página muestra solo nombres; nunca respuestas, notas ni teléfonos de otros.
 import { useEffect, useState } from 'react';
 import type { Abierto, EstadoInv } from './api';
-import { esError, fechaCorta, idiomaDelTelefono, textoCambio } from './estado';
+import { esError, fechaCorta, idiomaDelTelefono, textoCambio, textoMiRespuesta } from './estado';
 import { makeT, type Lang } from './i18n';
 import { useApp } from './ui';
 
@@ -87,10 +87,12 @@ export function Musico({ tipo, token }: { tipo: 'grupo' | 'personal'; token: str
   const { evento: e, ministerio } = abierto;
   const persona = abierto.comitiva.find((c) => c.membresiaId === elegido);
   const cambios = textoCambio(abierto.cambioAnterior, e, lang);
+  const miRespuesta = textoMiRespuesta(mia.estado);
   const elegirOtro = () => {
     setElegido(null);
     setNoEsYo(true);
     setGracias(false);
+    setNota('');
   };
 
   const contestar = async (respuesta: 'voy' | 'no_puedo') => {
@@ -157,9 +159,10 @@ export function Musico({ tipo, token }: { tipo: 'grupo' | 'personal'; token: str
           </div>
           {mia.contestoOtro && <p className="aviso">{t('m_contestoOtro')}</p>}
           {gracias && <p className="aviso-version">{t('m_gracias')}</p>}
-          {mia.estado && mia.estado !== 'sin_contestar' && (
+          {miRespuesta === 'reconfirmar' && <p className="aviso">{t('m_reconfirmar')}</p>}
+          {(miRespuesta === 'voy' || miRespuesta === 'no_puedo') && (
             <p className="small muted">
-              {t('m_tuRespuesta', { r: mia.estado === 'declino' ? t('m_noPuedo') : t('m_voy') })} · {t('m_cambiar')}
+              {t('m_tuRespuesta', { r: miRespuesta === 'no_puedo' ? t('m_noPuedo') : t('m_voy') })} · {t('m_cambiar')}
             </p>
           )}
           <h3>{t('m_hola')}</h3>

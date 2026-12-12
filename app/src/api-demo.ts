@@ -149,6 +149,7 @@ export async function reiniciarDemo() {
 
 export const apiDemo: Api = {
   modo: 'demo',
+  reiniciar: reiniciarDemo,
 
   async sesion(): Promise<Sesion | null> {
     const id = usuario();
