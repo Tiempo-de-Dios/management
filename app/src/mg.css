@@ -183,7 +183,6 @@ button.chip-puesto { cursor: pointer; }
 .tabs-ajustes { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 4px 16px; border-bottom: 1px solid var(--linea); }
 .tabs-ajustes .seg { display: flex; flex: 1 1 auto; }
 .resumen-ajustes { font: 500 12px var(--mono); color: var(--tenue); padding-bottom: 10px; }
-.panel-ajustes { max-width: 920px; }
 .tarifa-fila { display: flex; flex-direction: column; gap: 8px; border-top: 1px solid var(--linea); padding-top: 12px; }
 .tabla-tarifa { table-layout: fixed; }
 .tabla-tarifa th:nth-child(1) { width: 22%; }

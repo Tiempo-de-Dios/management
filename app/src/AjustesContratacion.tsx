@@ -144,14 +144,14 @@ function Panel({ ministerio, datos, error, recargar }: { ministerio: MinisterioF
           />
           <span className="resumen-ajustes">{resumen}</span>
         </div>
-        <div className="stack panel-ajustes" hidden={pestana !== 'precios'}>
+        <div className="dos-col-k panel-ajustes" hidden={pestana !== 'precios'}>
           <Tarifas ministerioId={ministerio.id} tarifas={tarifas} parte={v.parte_ministerio} recargar={recargar} />
           <Cobro v={v} poner={poner} sucio={sucio('precios')} guardar={() => guardar('precios')} />
         </div>
         <div className="stack panel-ajustes" hidden={pestana !== 'quien'}>
           <QuienPone a={v} qp={v.quien_pone} poner={(quien_pone) => poner({ quien_pone })} sucio={sucio('quien')} guardar={() => guardar('quien')} />
         </div>
-        <div className="stack panel-ajustes" hidden={pestana !== 'textos'}>
+        <div className="dos-col-k panel-ajustes" hidden={pestana !== 'textos'}>
           <Textos v={v} poner={poner} sucio={sucio('textos')} guardar={() => guardar('textos')} />
           <Clausulas ministerioId={ministerio.id} clausulas={clausulas} ajustes={base} recargar={recargar} />
         </div>
