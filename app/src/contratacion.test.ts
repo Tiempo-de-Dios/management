@@ -42,7 +42,7 @@ const tarifa: Tarifa = {
     { personas: 10, por_persona: 680000 },
   ],
 };
-const ajustes = { ...AJUSTES_VACIOS, texto_incluye: 'Música en vivo', texto_iva: 'Los precios no incluyen IVA.', plan_pagos: [{ porcentaje: 30, cuando: 'al_firmar' as const }, { porcentaje: 70, cuando: 'al_terminar' as const }] };
+const ajustes = { ...AJUSTES_VACIOS, texto_incluye: 'Texto viejo de ajustes', texto_iva: 'Los precios no incluyen IVA.', plan_pagos: [{ porcentaje: 30, cuando: 'al_firmar' as const }, { porcentaje: 70, cuando: 'al_terminar' as const }] };
 const solicitud: Solicitud = { misa: 'si', sonido_lugar: 'no_se', cubre_comidas: 'organizador', cubre_hospedaje: 'no_se', cubre_transporte: 'ministerio' };
 const nuevo = (): Borrador => borradorInicial(solicitud, ajustes);
 const UN_DIA = { fecha: '2027-05-15', fecha_fin: null };
@@ -82,7 +82,7 @@ describe('hechos y cláusulas', () => {
       pa: null, consola: null, microfonos: null, cajas: null, backline: null,
       comidas: 'organizador', hospedaje: null, transporte: 'ministerio', vuelos: null,
     });
-    expect(b.incluye).toBe('Música en vivo');
+    expect(b.incluye).toBe(''); // ya no copia texto_incluye de Ajustes
   });
 
   test('cuenta lo que marcó el equipo, no lo que contestó el cliente', () => {

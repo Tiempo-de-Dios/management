@@ -44,7 +44,7 @@ type Pestana = 'precios' | 'quien' | 'textos' | 'respaldo';
 const CAMPOS = {
   precios: ['texto_iva', 'plan_pagos', 'parte_ministerio'],
   quien: ['quien_pone'],
-  textos: ['texto_incluye', 'texto_repertorio', 'url_aviso_privacidad'],
+  textos: ['texto_repertorio', 'url_aviso_privacidad'],
 } satisfies Record<Exclude<Pestana, 'respaldo'>, (keyof Ajustes)[]>;
 type ConCampos = keyof typeof CAMPOS;
 
@@ -520,9 +520,6 @@ function Textos({ v, poner, sucio, guardar }: { v: Ajustes; poner: (p: Partial<A
   return (
     <section className="card stack-sm">
       <h2>{t('a_textos')}</h2>
-      <Field label={t('a_incluye')}>
-        <textarea value={v.texto_incluye} onChange={(e) => poner({ texto_incluye: e.target.value })} />
-      </Field>
       <Field label={t('a_repertorio')} hint={t('a_repertorioSub')}>
         <textarea value={v.texto_repertorio} onChange={(e) => poner({ texto_repertorio: e.target.value })} />
       </Field>

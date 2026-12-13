@@ -3,7 +3,7 @@
 
 insert into contratacion_ajustes (ministerio_id, encendida, texto_iva, texto_incluye, plan_pagos, parte_ministerio, texto_repertorio) values
   ('aaaaaaaa-0000-0000-0000-000000000000', true, 'Los precios no incluyen IVA.',
-   'Música en vivo con el equipo de sonido del ministerio, prueba de sonido y acompañamiento durante el evento.',
+   '',
    '[{"porcentaje": 30, "cuando": "al_firmar"}, {"porcentaje": 70, "cuando": "al_terminar"}]', true,
    'El repertorio lo elegimos en oración y discernimiento, pensando en tu evento. Si hay canciones que te gustaría escuchar, escríbelas aquí; las tomamos en cuenta.');
 

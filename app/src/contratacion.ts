@@ -368,7 +368,7 @@ export function borradorInicial(s: Solicitud, a: Ajustes, rider: QuienPoneRider 
     misa: s.misa === 'si' ? true : s.misa === 'no' ? false : null,
     cubre: {},
     viaticos: {},
-    incluye: a.texto_incluye,
+    incluye: '', // lo cubren el evento y «¿Quién pone qué?»; texto_incluye queda en la base sin usarse
     contrato: { cuotas: [], apagadas: [], a_mano: [] },
   }, s, a, rider);
 }

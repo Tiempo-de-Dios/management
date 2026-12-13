@@ -696,8 +696,8 @@ function Trabajo({
           </div>
         </div>
       )}
-      <Field label={t('k_incluye')}>
-        <textarea value={b.incluye} onChange={(e) => poner({ incluye: e.target.value })} />
+      <Field label={t('k_alcance')}>
+        <textarea value={b.incluye} placeholder={t('k_alcanceEj')} onChange={(e) => poner({ incluye: e.target.value })} />
       </Field>
       <div className="row flexwrap">
         <button type="button" className="btn" disabled={!precioListo} onClick={() => mandar('cotizacion')}>
