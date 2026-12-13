@@ -139,8 +139,22 @@ export const AJUSTES_VACIOS: Ajustes = {
   quien_pone: { normal: {}, extra: [] },
   version: null,
 };
+/** Igualdad de datos sin importar el orden de las llaves ("¿Quién pone qué?" borra y vuelve a poner llaves). */
+export const mismo = (x: unknown, y: unknown) => JSON.stringify(ordenado(x)) === JSON.stringify(ordenado(y));
+const ordenado = (x: unknown): unknown =>
+  Array.isArray(x) ? x.map(ordenado) : x && typeof x === 'object' ? Object.fromEntries(Object.entries(x).sort(([a], [b]) => (a < b ? -1 : 1)).map(([k, v]) => [k, ordenado(v)])) : x;
+
+/** Llega una carga nueva de Ajustes: cada campo que no se tocó toma lo guardado; lo que se está editando se queda. */
+export function mezclarAjustes(borrador: Ajustes, antes: Ajustes, ahora: Ajustes): Ajustes {
+  const r = { ...ahora };
+  for (const k of Object.keys(ahora) as (keyof Ajustes)[]) {
+    if (k !== 'version' && k !== 'encendida' && !mismo(borrador[k], antes[k])) (r as Record<string, unknown>)[k] = borrador[k];
+  }
+  return r;
+}
+
 export type FilaTarifa = { personas: number; por_persona: Centavos };
-export type Tarifa = { id: string; nombre: string; filas: FilaTarifa[]; version: number };
+export type Tarifa ={ id: string; nombre: string; filas: FilaTarifa[]; version: number };
 export type ClausulaContrato = { id: string; titulo: string; texto: string; aplica: Hecho[]; version: number };
 
 // ───────────── Preguntas del link ─────────────

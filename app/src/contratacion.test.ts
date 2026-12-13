@@ -3,6 +3,7 @@ import { describe, expect, test } from 'vitest';
 import sql from '../../supabase/migrations/0008_clausulas_por_tema.sql?raw';
 import {
   conLoSabido,
+  mezclarAjustes,
   cubreDeViaje,
   PLANES_RAPIDOS,
   quienSonido,
@@ -287,6 +288,20 @@ test('los atajos de viaje: local apaga hospedaje, transporte y vuelos; tierra so
 test('los planes rápidos de pago reparten exacto', () => {
   expect(cuotas(100001, PLANES_RAPIDOS.mitad).map((c) => c.monto)).toEqual([50000, 50001]);
   expect(cuotas(100001, PLANES_RAPIDOS.dia_evento).map((c) => c.monto)).toEqual([100001]);
+});
+
+test('una carga nueva de ajustes no pisa lo que se edita en otra pestaña', () => {
+  const antes = { ...AJUSTES_VACIOS, version: 1, quien_pone: { normal: { pa: 'organizador' as const, comidas: 'ministerio' as const }, extra: [] } };
+  // Se guardó el IVA (versión 2) mientras "¿Quién pone qué?" tenía cambios sin guardar.
+  const ahora = { ...antes, texto_iva: 'Más IVA', version: 2 };
+  const borrador = { ...antes, texto_iva: 'Más IVA', quien_pone: { normal: { comidas: 'ministerio' as const, pa: 'ministerio' as const }, extra: [] } };
+  const r = mezclarAjustes(borrador, antes, ahora);
+  expect(r.version).toBe(2);
+  expect(r.texto_iva).toBe('Más IVA');
+  expect(r.quien_pone.normal.pa).toBe('ministerio');
+  // Sin cambios propios (aunque las llaves vengan en otro orden), toma lo guardado.
+  const reordenado = { ...antes, quien_pone: { normal: { comidas: 'ministerio' as const, pa: 'organizador' as const }, extra: [] } };
+  expect(mezclarAjustes(reordenado, antes, { ...ahora, quien_pone: { normal: {}, extra: [] } }).quien_pone.normal).toEqual({});
 });
 
 describe('conLoSabido', () => {
