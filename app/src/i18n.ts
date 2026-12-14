@@ -2,7 +2,7 @@
 export type Lang = 'es' | 'en';
 
 const ES = {
-  app: 'Management',
+  app: 'Ministerios',
   marcaSub: 'Tiempo de Dios',
   cargando: 'Cargando…',
   reintentar: 'Reintentar',
@@ -549,7 +549,7 @@ const ES = {
 };
 
 const EN: Record<keyof typeof ES, string> = {
-  app: 'Management',
+  app: 'Ministerios',
   marcaSub: 'Tiempo de Dios',
   cargando: 'Loading…',
   reintentar: 'Try again',
