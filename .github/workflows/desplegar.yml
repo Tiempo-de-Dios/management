@@ -1,0 +1,51 @@
+# Sube Management a Hostinger por FTP en cada push a main (ministerios.tiempodedios.mx).
+# Compila la app (npm ci + vite build) y sube solo app/dist/.
+# Las pruebas corren aparte en pruebas.yml.
+# Necesita 3 secretos en GitHub → Settings → Secrets and variables → Actions:
+#   FTP_SERVIDOR, FTP_USUARIO, FTP_CONTRASENA  (cuenta FTP limitada a la carpeta de ministerios)
+# Opcionales: VITE_SUPABASE_URL, VITE_SUPABASE_ANON_KEY, VITE_URL_RIDERS
+#   (sin las dos primeras la app corre en modo demo).
+name: Desplegar en Hostinger
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+concurrency:
+  group: desplegar
+  cancel-in-progress: false
+jobs:
+  build-and-deploy:
+    runs-on: ubuntu-latest
+    env:
+      LISTO: ${{ secrets.FTP_SERVIDOR != '' && secrets.FTP_USUARIO != '' && secrets.FTP_CONTRASENA != '' }}
+    steps:
+      - name: Faltan los datos de FTP
+        if: env.LISTO != 'true'
+        run: echo "::warning::Agrega FTP_SERVIDOR, FTP_USUARIO y FTP_CONTRASENA en Settings → Secrets para desplegar."
+      - uses: actions/checkout@v4
+        if: env.LISTO == 'true'
+      - uses: actions/setup-node@v4
+        if: env.LISTO == 'true'
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+      - run: npm ci
+        if: env.LISTO == 'true'
+        working-directory: app
+      - run: npx vite build
+        if: env.LISTO == 'true'
+        working-directory: app
+        env:
+          VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
+          VITE_URL_RIDERS: ${{ secrets.VITE_URL_RIDERS }}
+      - name: Subir por FTP
+        if: env.LISTO == 'true'
+        uses: SamKirkland/FTP-Deploy-Action@v4.3.5
+        with:
+          server: ${{ secrets.FTP_SERVIDOR }}
+          username: ${{ secrets.FTP_USUARIO }}
+          password: ${{ secrets.FTP_CONTRASENA }}
+          local-dir: app/dist/
+          server-dir: ./
