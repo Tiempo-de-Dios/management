@@ -1,0 +1,3 @@
+# Hostinger sirve .wasm como text/plain y el navegador no compila la base de la demo (PGlite).
+AddType application/wasm .wasm
+AddType application/octet-stream .data
